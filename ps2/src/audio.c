@@ -6,9 +6,11 @@
 
 #include <audsrv.h>
 #include <loadfile.h>
+#include <kernel.h>
 #include <sbv_patches.h>
 #include <stdio.h>
 #include <stdint.h>
+#include <string.h>
 
 #define FNF_AUDIO_RATE 48000u
 #define FNF_AUDIO_CHANNELS 2u
@@ -20,6 +22,12 @@ extern unsigned char audsrv_irx[];
 extern unsigned int size_audsrv_irx;
 
 static int audio_ready;
+static volatile int audio_thread_running;
+static int audio_thread_id = -1;
+static int audio_stream_result;
+static char audio_path[256];
+static ee_thread_t audio_thread;
+static unsigned char audio_thread_stack[8192] __attribute__((aligned(16)));
 static uint64_t submitted_bytes;
 static unsigned char pcm_buffer[FNF_AUDIO_CHUNK_BYTES] __attribute__((aligned(64)));
 
@@ -68,6 +76,8 @@ int fnf_audio_stream_pcm_file(const char *path)
     FILE *file;
 
     if (!audio_ready || path == NULL) return 0;
+    audsrv_stop_audio();
+    submitted_bytes = 0;
     file = fopen(path, "rb");
     if (file == NULL) return 0;
 
@@ -108,6 +118,49 @@ int fnf_audio_stream_pcm_file(const char *path)
 
     fclose(file);
     return 1;
+}
+
+static void fnf_audio_worker(void *arg)
+{
+    (void)arg;
+    audio_stream_result = fnf_audio_stream_pcm_file(audio_path);
+    audio_thread_running = 0;
+    ExitDeleteThread();
+}
+
+int fnf_audio_play_async(const char *path)
+{
+    size_t length;
+
+    if (!audio_ready || path == NULL || audio_thread_running) return 0;
+    length = strlen(path);
+    if (length == 0 || length >= sizeof(audio_path)) return 0;
+
+    memcpy(audio_path, path, length + 1);
+    audio_thread.func = fnf_audio_worker;
+    audio_thread.stack = audio_thread_stack;
+    audio_thread.stack_size = sizeof(audio_thread_stack);
+    audio_thread.gp_reg = &_gp;
+    audio_thread.initial_priority = 40;
+    audio_thread.attr = 0;
+    audio_thread.option = 0;
+
+    audio_thread_id = CreateThread(&audio_thread);
+    if (audio_thread_id < 0) return 0;
+
+    audio_thread_running = 1;
+    if (StartThread(audio_thread_id, NULL) < 0) {
+        audio_thread_running = 0;
+        DeleteThread(audio_thread_id);
+        audio_thread_id = -1;
+        return 0;
+    }
+    return 1;
+}
+
+int fnf_audio_is_playing(void)
+{
+    return audio_thread_running;
 }
 
 uint64_t fnf_audio_get_time_us(void)
