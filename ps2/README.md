@@ -12,13 +12,15 @@ This directory is a separate native PS2 runtime. It does not change the existing
 - PS2SDK Makefile producing `build/funkin-ps2.elf`.
 - GS/gsKit initialization and a low-cost four-lane video test scene.
 - DualShock 2 input adapter using PS2SDK `libpad`.
+- SPU2 audio initialization and bounded PCM streaming through `audsrv`.
 - Four-lane rhythm judgement core with frame-rate-independent microsecond timestamps.
 - Host-side chart converter for one modern FNF difficulty at a time.
+- Host-side audio conversion helper using FFmpeg to create streamable raw PCM.
 - Host-side tests and a GitHub Actions build job.
 
 ## Current limitations
 
-**This is not yet a playable FNF port.** The current ELF is a platform bring-up scene. It does not yet load or play songs, parse converted charts in-game, play audio, draw original FNF assets, or provide the original menus and game modes.
+**This is not yet a playable FNF port.** The current ELF is a platform bring-up scene. It does not yet load converted charts into gameplay, automatically start songs, draw original FNF assets, or provide the original menus and game modes. The audio backend is present but still needs a worker-thread integration and mounted filesystem support.
 
 The chart converter currently accepts charts using millisecond timing (`timeFormat: "ms"`). It preserves note time, strumline data, sustain length, BPM changes and note-kind names in the converted file. Song events are flagged but not executed by the runtime yet. Custom note-kind behavior is also not implemented.
 
@@ -49,7 +51,17 @@ python3 ps2/tools/convert_chart.py \
   --output ps2/assets/song.fnfchart
 ```
 
-The converter only handles the chart data format documented in `docs/FNFC-SPEC.md` when timing is expressed in milliseconds. It does not convert audio or graphics assets.
+The converter only handles the chart data format documented in `docs/FNFC-SPEC.md` when timing is expressed in milliseconds. The C loader reads the generated file into bounded memory. Song events are flagged but not executed yet.
+
+## Convert audio
+
+Install FFmpeg on the host computer, then convert an instrumental or vocal track:
+
+```sh
+python3 ps2/tools/convert_audio.py path/to/Inst.ogg ps2/assets/Inst.pcm
+```
+
+The output is raw 48 kHz, signed 16-bit, stereo PCM. It is streamed in 4 KiB chunks; the complete track is not loaded into EE RAM. The runtime audio function is blocking and should be called from a dedicated EE worker thread once the filesystem/worker integration is completed.
 
 ## Performance direction
 
