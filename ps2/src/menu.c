@@ -15,6 +15,36 @@ static void copy_field(char *destination, size_t capacity, const char *source)
     snprintf(destination, capacity, "%s", source);
 }
 
+static void load_config(FnfMenuState *menu)
+{
+    char path[96];
+    unsigned int volume = 85;
+    FILE *file;
+
+    if (menu == 0) return;
+    menu->volume = 85;
+    if (snprintf(path, sizeof(path), "%s/config.txt", menu->asset_root) >= (int)sizeof(path)) return;
+    file = fopen(path, "r");
+    if (file == 0) return;
+    if (fscanf(file, "volume=%u", &volume) == 1 && volume <= 100) {
+        menu->volume = (uint8_t)volume;
+    }
+    fclose(file);
+}
+
+static void save_config(const FnfMenuState *menu)
+{
+    char path[96];
+    FILE *file;
+
+    if (menu == 0) return;
+    if (snprintf(path, sizeof(path), "%s/config.txt", menu->asset_root) >= (int)sizeof(path)) return;
+    file = fopen(path, "w");
+    if (file == 0) return;
+    fprintf(file, "volume=%u\n", (unsigned int)menu->volume);
+    fclose(file);
+}
+
 static void load_songs(FnfMenuState *menu, const char *path)
 {
     char line[256];
@@ -179,8 +209,10 @@ void fnf_menu_init(FnfMenuState *menu, const char *song_catalog, const char *wee
     menu->screen = FNF_MENU_MAIN;
     menu->current_mode = FNF_MENU_MODE_FREEPLAY;
     copy_field(menu->asset_root, sizeof(menu->asset_root), "mass:/FNF");
+    menu->volume = 85;
     load_songs(menu, song_catalog);
     load_weeks(menu, week_catalog);
+    load_config(menu);
 }
 
 int fnf_menu_update(FnfMenuState *menu, uint16_t pressed_buttons, FnfMenuLaunch *launch)
@@ -279,6 +311,17 @@ int fnf_menu_update(FnfMenuState *menu, uint16_t pressed_buttons, FnfMenuLaunch 
             break;
 
         case FNF_MENU_OPTIONS:
+            if ((pressed_buttons & FNF_PAD_LEFT) && menu->volume >= 5) {
+                menu->volume = (uint8_t)(menu->volume - 5);
+                save_config(menu);
+            }
+            if ((pressed_buttons & FNF_PAD_RIGHT) && menu->volume <= 95) {
+                menu->volume = (uint8_t)(menu->volume + 5);
+                save_config(menu);
+            }
+            if (pressed_buttons & FNF_PAD_CROSS) save_config(menu);
+            break;
+
         default:
             break;
     }
@@ -320,9 +363,13 @@ void fnf_menu_init_from_root(FnfMenuState *menu)
 
         load_songs(menu, song_catalog);
         load_weeks(menu, week_catalog);
-        if (menu->song_count > 0 || menu->week_count > 0) return;
+        if (menu->song_count > 0 || menu->week_count > 0) {
+            load_config(menu);
+            return;
+        }
     }
     copy_field(menu->asset_root, sizeof(menu->asset_root), roots[0]);
+    load_config(menu);
 }
 
 void fnf_menu_cancel_game(FnfMenuState *menu)
