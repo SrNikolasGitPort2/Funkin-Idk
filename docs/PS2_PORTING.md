@@ -4,28 +4,48 @@
 
 Create a native PlayStation 2 homebrew port that runs from one ELF on both real PS2 hardware and PCSX2. The target is a complete, performance-adapted FNF experience, not a PC build wrapped for emulation.
 
-## Source repository assessment
+## Source assessment
 
 The repository is a fork of the modern HaxeFlixel-based Friday Night Funkin' project. Its project configuration identifies version 0.8.7 and uses Haxe/Lime/OpenFL. The `art` and `assets` directories are Git submodules.
 
-That codebase is useful as the gameplay and content reference, but its existing target stack is not a PS2 toolchain. The PS2 version therefore requires a separate native runtime and a deliberate port of systems and content. The existing PC/mobile build workflow must remain unaffected.
+The original project is the gameplay/content reference. The PS2 port uses a separate C runtime and a conversion pipeline; it does not try to compile HaxeFlixel for the PS2.
+
+## Implemented in the current branch
+
+- PS2SDK ELF Makefile and bootstrap entry point.
+- gsKit initialization and a simple four-lane GS test scene.
+- DualShock 2 polling through `libpad`.
+- Four-lane note judgement/scoring core using microsecond timestamps.
+- Host chart converter for modern FNF chart JSON, including BPM changes, note data, sustains and note-kind labels.
+- Host tests and GitHub Actions jobs for the portable core and PS2 ELF build.
+
+The current ELF is a diagnostic bring-up scene, **not a playable FNF build**. The native renderer has no FNF art/font assets yet; audio, chart runtime loading, menus and full gameplay integration remain future work.
 
 ## Target architecture
 
 | Layer | PS2 implementation |
 | --- | --- |
 | Entry point | PS2SDK EE executable, ELF |
-| Video | Native GS rendering, 4:3 baseline, fixed-resolution framebuffer |
-| Input | DualShock 2 digital controls; analog support optional |
-| Audio | SPU2 playback with streamed music and separately scheduled sound effects |
-| Timing | Monotonic game clock; judgement clock synchronized to audio |
-| Content | Host-side conversion of charts, atlases, fonts and audio |
-| Storage | Disc/USB/HDD-compatible filesystem abstraction where supported |
-| Save data | Small versioned save file; Memory Card support can be added after core gameplay |
+| Video | GS/gsKit, 4:3 baseline, low-memory framebuffer |
+| Input | DualShock 2 through libpad |
+| Audio | SPU2 backend; streamed music and separately scheduled sound effects |
+| Timing | Audio-clock gameplay time; rendering cadence independent |
+| Content | Host conversion of charts, atlases, fonts and audio |
+| Storage | Filesystem abstraction for supported PS2 launch/storage methods |
+| Save data | Versioned save format; Memory Card support after core gameplay |
+
+## Chart conversion format
+
+The host tool writes a compact little-endian `.fnfchart` file:
+
+- Header: magic `FNFPS2C\0`, version, header size, note/tempo/kind counts and feature flags.
+- Tempo records: microsecond timestamp, BPM, time-signature numerator and denominator.
+- Note records: microsecond timestamp, original strumline data, sustain duration, note-kind index and flags.
+- A UTF-8 string table stores note-kind names.
+
+The converter currently requires `timeFormat: "ms"`. It preserves event presence in a flag, but event execution is not implemented. The runtime still needs its binary chart loader.
 
 ## Performance policy
-
-The port must be designed around the PS2 hardware rather than desktop assumptions:
 
 1. Never load the full content library into RAM.
 2. Stream music and preload only the current song's required data.
@@ -35,45 +55,44 @@ The port must be designed around the PS2 hardware rather than desktop assumption
 6. Make effects scalable: preserve readability and timing before expensive visual effects.
 7. Measure memory, frame time, audio underruns and input latency on PCSX2 and real hardware.
 
-The initial video mode should be 640x448 interlaced-compatible 4:3 output only after validating the selected GS mode and framebuffer implementation. A 60 FPS gameplay target is a performance objective, not a claim of achieved performance.
+A 60 FPS target is a performance objective, not a claim of achieved performance.
 
-## Port milestones
+## Milestones
 
-### P0 — Repository and toolchain foundation
-- Keep this work isolated in a dedicated branch.
-- Pin a reproducible PS2SDK environment.
-- Verify a minimal ELF can be built and booted in PCSX2 and on hardware.
+### P0 — Foundation
+- [x] Dedicated PS2 branch and architecture docs.
+- [x] PS2SDK ELF Makefile.
+- [x] Basic GS initialization and four-lane test scene.
+- [x] DualShock 2 input adapter.
+- [x] Portable four-lane judgement core and host tests.
+- [x] Modern FNF chart conversion tool and tests.
+- [ ] Verified ELF build in CI.
+- [ ] Boot validation in PCSX2.
+- [ ] Boot validation on physical PS2.
 
-### P1 — Native platform layer
-- EE startup and shutdown.
-- Frame pacing and timer.
-- DualShock 2 input.
-- Basic filesystem access.
-- Basic GS clear/sprite test.
+### P1 — Platform and media
+- [ ] Stable timer/audio clock.
+- [ ] SPU2 audio output and music streaming.
+- [ ] Filesystem and asset loading.
+- [ ] Texture/font/audio conversion tools.
 
-### P2 — Media pipeline
-- Texture and atlas conversion.
-- Font conversion.
-- Music and sound-effect conversion/streaming.
-- Asset manifests with memory budgets.
+### P2 — Gameplay
+- [ ] Binary chart loader.
+- [ ] Falling notes, hit windows, sustains and misses.
+- [ ] Score, combo, health and pause/resume.
+- [ ] Audio/video synchronization and latency calibration.
 
-### P3 — Rhythm-game core
-- Chart parser.
-- Note scheduling and rendering.
-- Hit windows, input judgement, misses and scoring.
-- Audio-clock synchronization and pause/resume.
+### P3 — Complete game flow
+- [ ] Main menu and navigation.
+- [ ] Story Mode and Freeplay.
+- [ ] Characters, stages, animations and note skins.
+- [ ] Results, options and save data.
 
-### P4 — Complete game flow
-- Main menu and navigation.
-- Story Mode and Freeplay.
-- Character/stage presentation.
-- Results, options and save data.
-
-### P5 — Content and optimization
-- Port songs and content in legally distributable form.
-- Reduce/replace effects that exceed the hardware budget.
-- Test long songs, dense charts, transitions and failure/retry paths.
-- Validate on PCSX2 and multiple physical PS2 configurations.
+### P4 — Compatibility and optimization
+- [ ] Song events and supported note kinds.
+- [ ] Alternate variations and difficulty handling.
+- [ ] Memory, frame pacing and audio stress tests.
+- [ ] PCSX2 and physical-console validation.
 
 ## Acceptance criteria
 
@@ -81,4 +100,4 @@ A milestone is not complete merely because it compiles. The same ELF must boot o
 
 ## Licensing and assets
 
-This repository contains upstream project code and references to asset submodules. Before packaging or redistributing a PS2 release, review the upstream license and the separate terms for all art, music, fonts and other assets. Do not assume that a public repository automatically grants redistribution rights.
+Review the upstream license and separate terms for art, music, fonts and other assets before packaging or redistributing a PS2 release. A public repository does not automatically grant redistribution rights for every asset.
