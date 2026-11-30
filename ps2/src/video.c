@@ -378,12 +378,12 @@ void fnf_video_draw_menu(const FnfMenuState *menu)
     fnf_video_draw_centered_text(gs_global, "PLAYSTATION 2", 82.0f, 2.0f, selected);
 
     if (menu->screen == FNF_MENU_MAIN) {
-        fnf_video_draw_text(gs_global, "FREEPLAY", 250.0f, 176.0f, 3.0f,
-                            menu->main_selection == 0 ? selected : white);
-        fnf_video_draw_text(gs_global, "STORY MODE", 234.0f, 224.0f, 3.0f,
-                            menu->main_selection == 1 ? selected : white);
-        fnf_video_draw_text(gs_global, "OPTIONS", 254.0f, 272.0f, 3.0f,
-                            menu->main_selection == 2 ? selected : white);
+        fnf_video_draw_centered_text(gs_global, "FREEPLAY", 176.0f, 3.0f,
+                                     menu->main_selection == 0 ? selected : white);
+        fnf_video_draw_centered_text(gs_global, "STORY MODE", 224.0f, 3.0f,
+                                     menu->main_selection == 1 ? selected : white);
+        fnf_video_draw_centered_text(gs_global, "OPTIONS", 272.0f, 3.0f,
+                                     menu->main_selection == 2 ? selected : white);
     } else if (menu->screen == FNF_MENU_FREEPLAY) {
         fnf_video_draw_centered_text(gs_global, "FREEPLAY", 142.0f, 3.0f, selected);
         if (menu->song_count == 0) {
@@ -394,9 +394,9 @@ void fnf_video_draw_menu(const FnfMenuState *menu)
             fnf_video_draw_centered_text(gs_global, song->name, 214.0f, 3.0f, white);
             fnf_video_draw_centered_text(gs_global, "DIFFICULTY", 274.0f, 2.0f, muted);
             if (song->difficulty_count > 0) {
-                fnf_video_draw_text(gs_global,
+                fnf_video_draw_centered_text(gs_global,
                     song->difficulties[menu->difficulty_selection],
-                    0.0f, 304.0f, 2.0f, selected);
+                    304.0f, 2.0f, selected);
             }
             fnf_video_draw_centered_text(gs_global, "SONG", 344.0f, 2.0f, muted);
             fnf_video_draw_number(gs_global, menu->song_selection + 1, 294.0f, 344.0f, 2, 2.0f, white);
