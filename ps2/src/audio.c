@@ -163,6 +163,11 @@ int fnf_audio_is_playing(void)
     return audio_thread_running;
 }
 
+int fnf_audio_last_result(void)
+{
+    return audio_stream_result;
+}
+
 uint64_t fnf_audio_get_time_us(void)
 {
     int queued;
