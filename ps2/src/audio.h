@@ -17,6 +17,7 @@ void fnf_audio_stop(void);
 int fnf_audio_pause(void);
 int fnf_audio_resume(void);
 int fnf_audio_is_paused(void);
+int fnf_audio_set_volume(uint8_t volume);
 int fnf_audio_is_playing(void);
 int fnf_audio_last_result(void);
 
