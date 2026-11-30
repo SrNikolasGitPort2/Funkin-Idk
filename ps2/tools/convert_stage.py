@@ -81,8 +81,8 @@ def write_binary_stage(output_dir: Path, manifest: dict) -> Path:
 
     for prop in props:
         prop_name = str(prop["name"]).encode("utf-8")
-        if len(prop_name) > 255:
-            raise ValueError("stage prop name is too long")
+        if len(prop_name) >= 64:
+            raise ValueError("stage prop name exceeds runtime limit")
 
         frame = prop.get("frame") or {}
         atlas_index = int(frame.get("atlas", 255))
