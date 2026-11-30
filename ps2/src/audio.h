@@ -1,0 +1,17 @@
+#ifndef FNF_PS2_AUDIO_H
+#define FNF_PS2_AUDIO_H
+
+#include <stdint.h>
+
+/* Initialize SPU2 streaming. Returns 1 on success. */
+int fnf_audio_init(void);
+
+/* Stream 48 kHz, signed 16-bit, stereo PCM from an already-mounted path.
+ * Run this blocking function from a dedicated EE audio worker thread.
+ */
+int fnf_audio_stream_pcm_file(const char *path);
+
+/* Estimated playback clock based on submitted PCM bytes minus audsrv's queue. */
+uint64_t fnf_audio_get_time_us(void);
+
+#endif
