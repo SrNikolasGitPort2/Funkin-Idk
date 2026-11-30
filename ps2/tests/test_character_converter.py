@@ -47,6 +47,14 @@ class CharacterConverterTests(unittest.TestCase):
             self.assertEqual(len(manifest["animations"][0]["frames"]), 2)
             self.assertTrue((manifest_path.parent / manifest["atlases"][0]).is_file())
 
+            binary = (manifest_path.parent / "character.fnfchar").read_bytes()
+            header = converter.CHAR_HEADER.unpack_from(binary)
+            self.assertEqual(header[0], converter.CHAR_MAGIC)
+            self.assertEqual(header[1], 1)
+            self.assertEqual(header[2], 1)
+            self.assertEqual(header[3], 1)
+            self.assertEqual(header[4] & 1, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
