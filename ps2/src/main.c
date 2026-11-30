@@ -3,7 +3,6 @@
  * This is a hardware bring-up scene, not yet the playable game.
  */
 #include <sifrpc.h>
-#include <kernel.h>
 
 #include "controller.h"
 #include "rhythm.h"
@@ -19,7 +18,7 @@ int main(int argc, char *argv[])
 
     pad_ready = fnf_pad_init();
     if (!fnf_video_init()) {
-        for (;;) DelayThread(100000);
+        for (;;) { }
     }
 
     {
