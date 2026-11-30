@@ -71,6 +71,52 @@ void fnf_video_draw_boot_screen(uint8_t active_lane_mask)
     gsKit_queue_reset(gs_global->Per_Queue);
 }
 
+static const uint8_t fnf_digit_glyphs[10][5] = {
+    {7, 5, 5, 5, 7},
+    {2, 6, 2, 2, 7},
+    {7, 1, 7, 4, 7},
+    {7, 1, 7, 1, 7},
+    {5, 5, 7, 1, 1},
+    {7, 4, 7, 1, 7},
+    {7, 4, 7, 5, 7},
+    {7, 1, 1, 1, 1},
+    {7, 5, 7, 5, 7},
+    {7, 5, 7, 1, 7}
+};
+
+static void fnf_video_draw_digit(GSGLOBAL *gs, uint8_t digit, float x, float y, float scale, u64 color)
+{
+    int row;
+    int column;
+
+    for (row = 0; row < 5; ++row) {
+        for (column = 0; column < 3; ++column) {
+            if (fnf_digit_glyphs[digit % 10][row] & (1u << (2 - column))) {
+                float px = x + (float)column * scale;
+                float py = y + (float)row * scale;
+                gsKit_prim_sprite(gs, px, py, px + scale, py + scale, 5, color);
+            }
+        }
+    }
+}
+
+static void fnf_video_draw_number(GSGLOBAL *gs, uint32_t value, float x, float y, int digits, float scale, u64 color)
+{
+    uint8_t values[10];
+    int i;
+
+    if (digits > 10) digits = 10;
+    for (i = 0; i < digits; ++i) {
+        values[i] = (uint8_t)(value % 10u);
+        value /= 10u;
+    }
+
+    for (i = digits - 1; i >= 0; --i) {
+        fnf_video_draw_digit(gs, values[i], x, y, scale, color);
+        x += scale * 4.0f;
+    }
+}
+
 static void fnf_video_draw_strumline(
     const FnfRhythmState *state,
     uint64_t now_us,
@@ -145,6 +191,12 @@ void fnf_video_draw_game(
     static const u64 opponent_note = GS_SETREG_RGBAQ(255, 150, 100, 0x80, 0);
     static const u64 hold_color = GS_SETREG_RGBAQ(55, 130, 190, 0x80, 0);
     static const u64 active_color = GS_SETREG_RGBAQ(70, 190, 255, 0x80, 0);
+    static const u64 score_color = GS_SETREG_RGBAQ(245, 245, 255, 0x80, 0);
+    static const u64 combo_color = GS_SETREG_RGBAQ(90, 205, 255, 0x80, 0);
+    static const u64 miss_color = GS_SETREG_RGBAQ(255, 110, 110, 0x80, 0);
+    static const u64 health_back = GS_SETREG_RGBAQ(60, 60, 70, 0x80, 0);
+    static const u64 health_good = GS_SETREG_RGBAQ(90, 220, 120, 0x80, 0);
+    static const u64 health_low = GS_SETREG_RGBAQ(230, 70, 70, 0x80, 0);
     const float lane_width = 42.0f;
     const float gap = 4.0f;
     const float opponent_left = 124.0f;
@@ -154,6 +206,18 @@ void fnf_video_draw_game(
 
     gsKit_clear(gs_global, black);
     gsKit_prim_sprite(gs_global, 104.0f, 28.0f, 536.0f, 440.0f, 1, panel);
+
+    if (player != 0) {
+        u64 health_color = player->health < 250 ? health_low : health_good;
+        float health_width = 180.0f * ((float)player->health / 1000.0f);
+        fnf_video_draw_number(gs_global, player->score % 1000000u, 112.0f, 34.0f, 6, 2.0f, score_color);
+        fnf_video_draw_number(gs_global, player->combo % 10000u, 420.0f, 34.0f, 4, 2.0f, combo_color);
+        fnf_video_draw_number(gs_global, player->misses % 100u, 492.0f, 34.0f, 2, 2.0f, miss_color);
+        gsKit_prim_sprite(gs_global, 222.0f, 36.0f, 402.0f, 42.0f, 5, health_back);
+        if (health_width > 0.0f) {
+            gsKit_prim_sprite(gs_global, 222.0f, 36.0f, 222.0f + health_width, 42.0f, 6, health_color);
+        }
+    }
 
     fnf_video_draw_strumline(
         opponent, now_us, opponent_left, lane_width, gap,
