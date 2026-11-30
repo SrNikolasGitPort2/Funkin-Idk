@@ -1,3 +1,5 @@
+include $(PS2SDK)/samples/Makefile.pref
+
 EE_BIN = build/funkin-ps2.elf
 EE_OBJS = src/main.o src/rhythm.o src/chart.o src/controller.o src/video.o src/texture.o src/audio.o src/game.o src/filesystem.o src/embedded_irx.o
 
@@ -20,5 +22,4 @@ clean:
 
 .PHONY: all clean
 
-include $(PS2SDK)/samples/Makefile.pref
 include $(PS2SDK)/samples/Makefile.eeglobal
