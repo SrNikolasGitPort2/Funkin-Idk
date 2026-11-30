@@ -15,15 +15,19 @@ void fnf_rhythm_init(FnfRhythmState *state)
     state->misses = 0;
     state->goods = 0;
     state->perfects = 0;
+    state->holds_completed = 0;
 
     for (i = 0; i < FNF_PS2_MAX_NOTES; ++i) {
         state->notes[i].time_us = 0;
+        state->notes[i].sustain_end_us = 0;
+        state->notes[i].sustain_us = 0;
         state->notes[i].lane = 0;
         state->notes[i].judged = 0;
+        state->notes[i].holding = 0;
     }
 }
 
-int fnf_rhythm_add_note(FnfRhythmState *state, uint64_t time_us, uint8_t lane)
+int fnf_rhythm_add_note_ex(FnfRhythmState *state, uint64_t time_us, uint8_t lane, uint32_t sustain_us)
 {
     FnfPs2Note *note;
 
@@ -34,9 +38,17 @@ int fnf_rhythm_add_note(FnfRhythmState *state, uint64_t time_us, uint8_t lane)
 
     note = &state->notes[state->note_count++];
     note->time_us = time_us;
+    note->sustain_us = sustain_us;
+    note->sustain_end_us = time_us + (uint64_t)sustain_us;
     note->lane = lane;
     note->judged = 0;
+    note->holding = 0;
     return 1;
+}
+
+int fnf_rhythm_add_note(FnfRhythmState *state, uint64_t time_us, uint8_t lane)
+{
+    return fnf_rhythm_add_note_ex(state, time_us, lane, 0);
 }
 
 int fnf_rhythm_judge(FnfRhythmState *state, uint8_t lane, uint64_t now_us)
@@ -51,7 +63,7 @@ int fnf_rhythm_judge(FnfRhythmState *state, uint8_t lane, uint64_t now_us)
         FnfPs2Note *note = &state->notes[i];
         uint64_t delta;
 
-        if (note->judged || note->lane != lane) continue;
+        if (note->judged || note->holding || note->lane != lane) continue;
         delta = (now_us >= note->time_us)
             ? now_us - note->time_us
             : note->time_us - now_us;
@@ -63,6 +75,11 @@ int fnf_rhythm_judge(FnfRhythmState *state, uint8_t lane, uint64_t now_us)
     }
 
     if (best_index < 0) return 0;
+
+    if (state->notes[best_index].sustain_us > 0) {
+        state->notes[best_index].holding = 1;
+        return 4; /* Hold started; judgement completes when the tail is reached. */
+    }
 
     state->notes[best_index].judged = 1;
     ++state->judged_count;
@@ -84,7 +101,7 @@ int fnf_rhythm_judge(FnfRhythmState *state, uint8_t lane, uint64_t now_us)
     return 1;
 }
 
-void fnf_rhythm_update(FnfRhythmState *state, uint64_t now_us)
+void fnf_rhythm_update(FnfRhythmState *state, uint64_t now_us, uint8_t held_lanes)
 {
     uint16_t i;
 
@@ -93,8 +110,28 @@ void fnf_rhythm_update(FnfRhythmState *state, uint64_t now_us)
     for (i = 0; i < state->note_count; ++i) {
         FnfPs2Note *note = &state->notes[i];
 
-        if (!note->judged &&
-            now_us > note->time_us + FNF_PS2_BAD_WINDOW_US) {
+        if (note->judged) continue;
+
+        if (note->holding) {
+            if (now_us >= note->sustain_end_us) {
+                note->judged = 1;
+                note->holding = 0;
+                ++state->judged_count;
+                ++state->combo;
+                ++state->holds_completed;
+                ++state->perfects;
+                state->score += 300;
+            } else if ((held_lanes & (1u << note->lane)) == 0) {
+                note->judged = 1;
+                note->holding = 0;
+                ++state->judged_count;
+                ++state->misses;
+                state->combo = 0;
+            }
+            continue;
+        }
+
+        if (now_us > note->time_us + FNF_PS2_BAD_WINDOW_US) {
             note->judged = 1;
             ++state->judged_count;
             ++state->misses;
