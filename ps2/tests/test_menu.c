@@ -33,9 +33,13 @@ int main(void)
     assert(menu.screen == FNF_MENU_STORY);
     assert(fnf_menu_update(&menu, FNF_PAD_CROSS, &launch));
     assert(strcmp(launch.chart_path, "mass:/FNF/songs/bopeebo/normal.fnfchart") == 0);
-    assert(fnf_menu_song_finished(&menu, &launch));
+    fnf_menu_set_results(&menu, 123456, 2, 5, 8, 90);
+    assert(menu.screen == FNF_MENU_RESULTS);
+    assert(menu.result_accuracy == 80);
+    assert(fnf_menu_update(&menu, FNF_PAD_CROSS, &launch));
     assert(strcmp(launch.chart_path, "mass:/FNF/songs/tutorial/normal.fnfchart") == 0);
-    assert(!fnf_menu_song_finished(&menu, &launch));
+    fnf_menu_set_results(&menu, 234567, 1, 8, 10, 95);
+    assert(!fnf_menu_update(&menu, FNF_PAD_CROSS, &launch));
     assert(menu.screen == FNF_MENU_STORY);
 
     /* Back to main, open Freeplay and choose a difficulty. */
@@ -52,6 +56,9 @@ int main(void)
     assert(fnf_menu_update(&menu, FNF_PAD_CROSS, &launch));
     assert(strcmp(launch.chart_path, "mass:/FNF/songs/tutorial/hard.fnfchart") == 0);
     assert(strcmp(launch.audio_path, "mass:/FNF/songs/tutorial/song.pcm") == 0);
+    fnf_menu_set_results(&menu, 999, 0, 10, 10, 100);
+    assert(!fnf_menu_update(&menu, FNF_PAD_CROSS, &launch));
+    assert(menu.screen == FNF_MENU_FREEPLAY);
 
     remove("build/songs_catalog_test.txt");
     remove("build/weeks_catalog_test.txt");
