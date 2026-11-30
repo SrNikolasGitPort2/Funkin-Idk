@@ -12,6 +12,7 @@
 #define FNF_MENU_FREEPLAY 1
 #define FNF_MENU_STORY 2
 #define FNF_MENU_OPTIONS 3
+#define FNF_MENU_RESULTS 4
 
 #define FNF_MENU_MODE_FREEPLAY 0
 #define FNF_MENU_MODE_STORY 1
@@ -41,6 +42,11 @@ typedef struct {
     uint16_t song_selection;
     uint16_t song_count;
     uint16_t week_count;
+    uint32_t result_score;
+    uint32_t result_misses;
+    uint32_t result_combo;
+    uint8_t result_accuracy;
+    uint8_t result_health;
     FnfMenuSong songs[FNF_MENU_MAX_SONGS];
     FnfMenuWeek weeks[FNF_MENU_MAX_WEEKS];
 } FnfMenuState;
@@ -51,6 +57,7 @@ typedef struct {
 } FnfMenuLaunch;
 
 void fnf_menu_init(FnfMenuState *menu, const char *song_catalog, const char *week_catalog);
+void fnf_menu_set_results(FnfMenuState *menu, uint32_t score, uint32_t misses, uint32_t combo, uint32_t hits, uint16_t health);
 int fnf_menu_update(FnfMenuState *menu, uint16_t pressed_buttons, FnfMenuLaunch *launch);
 int fnf_menu_song_finished(FnfMenuState *menu, FnfMenuLaunch *launch);
 
