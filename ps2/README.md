@@ -13,6 +13,7 @@ This directory is a separate native PS2 runtime. It does not change the existing
 - GS/gsKit initialization and a low-cost four-lane video test scene.
 - DualShock 2 input adapter using PS2SDK `libpad`.
 - SPU2 audio initialization and bounded PCM streaming through `audsrv`.
+- fileXio plus USB mass-storage driver initialization for `mass:` content paths.
 - Four-lane rhythm judgement core with frame-rate-independent microsecond timestamps.
 - First playable chart loop: load converted chart, draw falling notes, judge DualShock 2 lane presses against the audio clock.
 - Host-side chart converter for one modern FNF difficulty at a time.
@@ -21,7 +22,7 @@ This directory is a separate native PS2 runtime. It does not change the existing
 
 ## Current limitations
 
-**This is an early playable gameplay prototype, not a complete FNF port.** The current ELF can start a four-lane chart when launched with valid chart and PCM paths; without them it shows a platform bring-up scene. It can load a converted chart, render falling notes and judge four-lane inputs against the audio clock when chart/PCM paths are supplied. It still does not draw original FNF assets, implement sustain holds, opponent gameplay, song events, menus, Story Mode or Freeplay. The audio backend needs a mounted filesystem and real-console/PCSX2 validation.
+**This is an early playable gameplay prototype, not a complete FNF port.** The current ELF can start a four-lane chart when launched with valid chart and PCM paths; without them it shows a platform bring-up scene. It can load a converted chart, render falling notes and judge four-lane inputs against the audio clock when chart/PCM paths are supplied. It still does not draw original FNF assets, implement sustain holds, opponent gameplay, song events, menus, Story Mode or Freeplay. The filesystem modules are now loaded by the ELF, but USB device detection, file access and audio playback still require PCSX2 and physical-console validation.
 
 The chart converter currently accepts charts using millisecond timing (`timeFormat: "ms"`). It preserves note time, strumline data, sustain length, BPM changes and note-kind names in the converted file. Song events are flagged but not executed by the runtime yet. Custom note-kind behavior is also not implemented.
 
@@ -77,7 +78,7 @@ The output is raw 48 kHz, signed 16-bit, stereo PCM. It is streamed in 4 KiB chu
 ## Next milestones
 
 1. Verify the current gameplay ELF build and boot on PCSX2 and physical hardware.
-2. Add a mounted filesystem layer for USB/disc content and validate audio playback.
+2. Validate fileXio/USB `mass:` access and audio playback on PCSX2 and hardware.
 3. Add sustain holds, opponent strumline, scoring UI and song events.
 4. Add sustain holds, hit feedback, score/health presentation and opponent notes.
 5. Convert original characters, stages, note skins and fonts.
