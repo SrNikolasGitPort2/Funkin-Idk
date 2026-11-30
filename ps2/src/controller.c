@@ -18,8 +18,10 @@ int fnf_pad_init(void)
     previous_buttons = 0;
 
     /* Load the ROM pad drivers before binding libpad RPC endpoints. */
-    if (SifLoadModule("rom0:SIO2MAN", 0, NULL) < 0) return 0;
-    if (SifLoadModule("rom0:PADMAN", 0, NULL) < 0) return 0;
+    if (SifSearchModuleByName("sio2man") < 0 &&
+        SifLoadModule("rom0:SIO2MAN", 0, NULL) < 0) return 0;
+    if (SifSearchModuleByName("padman") < 0 &&
+        SifLoadModule("rom0:PADMAN", 0, NULL) < 0) return 0;
     if (padInit(0) <= 0) return 0;
     if (!padPortOpen(0, 0, pad_dma_buffer)) return 0;
 
