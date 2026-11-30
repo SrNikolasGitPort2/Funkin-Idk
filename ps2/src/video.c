@@ -193,7 +193,6 @@ void fnf_video_draw_game(
 )
 {
     static const u64 black = GS_SETREG_RGBAQ(4, 4, 8, 0x80, 0);
-    static const u64 panel = GS_SETREG_RGBAQ(24, 24, 36, 0x80, 0);
     static const u64 player_note = GS_SETREG_RGBAQ(90, 205, 255, 0x80, 0);
     static const u64 opponent_note = GS_SETREG_RGBAQ(255, 150, 100, 0x80, 0);
     static const u64 hold_color = GS_SETREG_RGBAQ(55, 130, 190, 0x80, 0);
