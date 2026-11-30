@@ -1,46 +1,72 @@
 # Friday Night Funkin' — PlayStation 2 port
 
-This directory is the beginning of a **separate native PS2 runtime**. It does not change the existing HaxeFlixel/Lime targets.
+This directory is a separate native PS2 runtime. It does not change the existing HaxeFlixel/Lime targets.
 
 ## Target platforms
 
-- PlayStation 2 hardware, launched as a homebrew ELF (for example through Free McBoot/OPL workflows).
+- Physical PlayStation 2, launched as a homebrew ELF.
 - PCSX2, using the same ELF build.
 
-## Technical direction
+## Implemented foundation
 
-The current desktop/mobile game cannot be compiled directly for the PS2. The port needs a native runtime built with PS2SDK and a staged reimplementation of the game systems.
+- PS2SDK Makefile producing `build/funkin-ps2.elf`.
+- GS/gsKit initialization and a low-cost four-lane video test scene.
+- DualShock 2 input adapter using PS2SDK `libpad`.
+- Four-lane rhythm judgement core with frame-rate-independent microsecond timestamps.
+- Host-side chart converter for one modern FNF difficulty at a time.
+- Host-side tests and a GitHub Actions build job.
 
-Planned modules:
+## Current limitations
 
-- `platform/`: EE startup, frame pacing, controller input and filesystem abstraction.
-- `video/`: GS rendering, texture upload, sprite batching and 4:3 output.
-- `audio/`: SPU2 playback and streamed music.
-- `gameplay/`: chart parsing, note timing, hit windows, scoring and song state.
-- `assets/`: converted, size-budgeted game assets and metadata.
+**This is not yet a playable FNF port.** The current ELF is a platform bring-up scene. It does not yet load or play songs, parse converted charts in-game, play audio, draw original FNF assets, or provide the original menus and game modes.
 
-## Performance constraints
+The chart converter currently accepts charts using millisecond timing (`timeFormat: "ms"`). It preserves note time, strumline data, sustain length, BPM changes and note-kind names in the converted file. Song events are flagged but not executed by the runtime yet. Custom note-kind behavior is also not implemented.
 
-Design for the PS2's constrained memory and bandwidth:
+## Build
 
-- Keep runtime memory budgets explicit; avoid loading every song and texture at once.
-- Stream long music tracks instead of keeping full tracks in main RAM.
-- Use pre-converted textures, atlases and a small number of draw-state changes.
-- Avoid expensive per-frame allocations.
-- Keep gameplay timing independent from rendering frame rate.
-- Provide a stable 4:3 output mode first; widescreen can be a later option.
+Install a current PS2DEV toolchain with PS2SDK and gsKit, then:
 
-A 60 FPS target is a goal to measure, not a guarantee. Audio/video synchronization and note judgement must be validated on both real hardware and PCSX2.
+```sh
+make -C ps2
+```
 
-## Current status
+The ELF is written to `ps2/build/funkin-ps2.elf`.
 
-**Foundation only.** This folder currently documents the port architecture. There is not yet a playable PS2 executable, renderer, audio backend, chart loader, or converted asset pipeline.
+Run portable gameplay-core tests:
 
-## Build prerequisites (planned)
+```sh
+make -f ps2/Makefile.host test
+python3 -m unittest discover -s ps2/tests -p "test_*.py"
+```
 
-- PS2SDK toolchain and EE compiler.
-- PS2SDK libraries for graphics, controller input, filesystem and SPU2 audio.
-- A host-side asset conversion toolchain.
-- PCSX2 for rapid iteration, followed by tests on a physical console.
+## Convert a chart
 
-Build scripts will be added only after the selected PS2SDK library APIs and toolchain versions are pinned and verified.
+```sh
+python3 ps2/tools/convert_chart.py \
+  path/to/song-metadata.json \
+  path/to/song-chart.json \
+  normal \
+  --output ps2/assets/song.fnfchart
+```
+
+The converter only handles the chart data format documented in `docs/FNFC-SPEC.md` when timing is expressed in milliseconds. It does not convert audio or graphics assets.
+
+## Performance direction
+
+- Keep song loading bounded; do not load the full song library into RAM.
+- Stream music and preload only the active song's data.
+- Use small atlases and a bounded texture cache.
+- Minimize per-frame allocation and GS state changes.
+- Synchronize note judgement to the audio clock, not the render loop.
+- Scale optional visual effects to protect note readability and frame pacing.
+- Validate on PCSX2 and real hardware; 60 FPS remains a target, not a verified result.
+
+## Next milestones
+
+1. Verify the first ELF build and boot on PCSX2 and physical hardware.
+2. Add a native audio backend and audio-clock timing.
+3. Add a runtime loader for the converted chart format.
+4. Render falling notes, sustain notes and hit feedback.
+5. Convert original characters, stages, note skins and fonts.
+6. Build Freeplay, Story Mode, pause, results, options and save data.
+7. Port events, alternate variations, custom note kinds and supported mod behavior.
