@@ -11,6 +11,10 @@ int fnf_audio_init(void);
  */
 int fnf_audio_stream_pcm_file(const char *path);
 
+/* Start PCM streaming on a dedicated EE thread. Returns immediately. */
+int fnf_audio_play_async(const char *path);
+int fnf_audio_is_playing(void);
+
 /* Estimated playback clock based on submitted PCM bytes minus audsrv's queue. */
 uint64_t fnf_audio_get_time_us(void);
 
