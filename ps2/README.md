@@ -1,35 +1,37 @@
 # Friday Night Funkin' — PlayStation 2 port
 
-This directory is a separate native PS2 runtime. It does not change the existing HaxeFlixel/Lime targets.
+This is a separate native PS2 runtime. The original HaxeFlixel/Lime project and its existing build targets remain unchanged.
 
 ## Target platforms
 
 - Physical PlayStation 2, launched as a homebrew ELF.
 - PCSX2, using the same ELF build.
 
-## Implemented foundation
+## Implemented
 
-- PS2SDK Makefile producing `build/funkin-ps2.elf`.
-- GS/gsKit initialization and a low-cost four-lane video test scene.
-- DualShock 2 input adapter using PS2SDK `libpad`.
-- SPU2 audio initialization and bounded PCM streaming through `audsrv`.
-- fileXio plus USB mass-storage driver initialization for `mass:` content paths.
-- Four-lane rhythm judgement core with frame-rate-independent microsecond timestamps and sustain holds.
-- First playable chart loop: load converted chart, render both four-lane strumlines, autoplay opponent notes, judge player inputs and sustain holds against the audio clock.
-- Host-side chart converter for one modern FNF difficulty at a time.
-- Host-side audio conversion helper using FFmpeg to create streamable raw PCM.
-- RGBA5551 texture converter and GS VRAM texture loader for power-of-two images.
-- Host-side tests and a GitHub Actions build job.
+- PS2SDK ELF build target.
+- GS/gsKit renderer with four-lane and falling-note scenes.
+- DualShock 2 input through PS2SDK `libpad`.
+- fileXio and USB mass-storage driver initialization for `mass:` paths.
+- SPU2 audio initialization through `audsrv`, with 4 KiB PCM streaming on a dedicated EE worker thread.
+- Audio-derived gameplay clock.
+- Four-lane hit judgement, scoring, combo, misses and sustain holds.
+- Two strumlines: player input and opponent autoplay.
+- Modern FNF chart converter and bounded C binary chart loader.
+- FFmpeg audio converter and RGBA5551 texture converter/GS texture loader.
+- Host-side tests and GitHub Actions builds.
 
-## Current limitations
+## Current status and limitations
 
-**This is an early playable gameplay prototype, not a complete FNF port.** The current ELF can start a four-lane chart when launched with valid chart and PCM paths; without them it shows a platform bring-up scene. It can load a converted chart, render falling notes and judge four-lane inputs against the audio clock when chart/PCM paths are supplied. It still does not draw original FNF assets, execute song events/custom note kinds, provide character/stage logic, menus, Story Mode or Freeplay. The filesystem modules are now loaded by the ELF, but USB device detection, file access and audio playback still require PCSX2 and physical-console validation.
+**This is an early playable gameplay prototype, not a complete FNF port.** It can load a converted chart and PCM file when valid filesystem paths are supplied, render two four-lane strumlines, and judge player inputs against the audio clock.
 
-The chart converter currently accepts charts using millisecond timing (`timeFormat: "ms"`). It preserves note time, strumline data, sustain length, BPM changes and note-kind names in the converted file. Song events are flagged but not executed by the runtime yet. Custom note-kind behavior is also not implemented.
+It does not yet include the original FNF sprite atlases, characters, stages, animations, camera effects, song events, custom note-kind behavior, menus, Story Mode, Freeplay, results, options or save data. The USB/fileXio modules and audio backend are implemented but still need validation on PCSX2 and a physical console.
+
+The chart converter currently accepts `timeFormat: "ms"`. It preserves note time, strumline data, sustain length, BPM changes and note-kind names. Song events are flagged in the binary chart but are not executed by the runtime. Custom note-kind parameters are not yet converted.
 
 ## Build
 
-Install a current PS2DEV toolchain with PS2SDK and gsKit, then:
+Install a PS2DEV toolchain with PS2SDK and gsKit, then:
 
 ```sh
 make -C ps2
@@ -37,10 +39,11 @@ make -C ps2
 
 The ELF is written to `ps2/build/funkin-ps2.elf`.
 
-Run portable gameplay-core tests:
+Run the portable tests:
 
 ```sh
 make -C ps2 -f Makefile.host test
+python3 -m pip install Pillow
 python3 -m unittest discover -s ps2/tests -p "test_*.py"
 ```
 
@@ -54,34 +57,54 @@ python3 ps2/tools/convert_chart.py \
   --output ps2/assets/song.fnfchart
 ```
 
-The converter only handles the chart data format documented in `docs/FNFC-SPEC.md` when timing is expressed in milliseconds. The C loader reads the generated file into bounded memory. Song events are flagged but not executed yet.
+The C runtime loader reads the generated chart into bounded memory. The current gameplay pass handles the player and opponent strumlines, sustain duration, and note timing. Song events and custom note-kind behavior are not executed yet.
 
 ## Convert audio
 
-Install FFmpeg on the host computer, then convert an instrumental or vocal track:
+Install FFmpeg on the host computer:
 
 ```sh
 python3 ps2/tools/convert_audio.py path/to/Inst.ogg ps2/assets/Inst.pcm
 ```
 
-The output is raw 48 kHz, signed 16-bit, stereo PCM. It is streamed in 4 KiB chunks; the complete track is not loaded into EE RAM. The runtime streams in a dedicated EE worker thread. The current ELF accepts the chart path as `argv[1]` and PCM path as `argv[2]`; without both arguments it shows the diagnostic scene. The texture converter/loader exists, but the current gameplay scene still uses primitive shapes rather than original sprite assets.
+The output is raw 48 kHz, signed 16-bit, stereo PCM. It is streamed in 4 KiB chunks; the complete song is not loaded into EE RAM.
+
+## Convert textures
+
+Install Pillow:
+
+```sh
+python3 -m pip install Pillow
+python3 ps2/tools/convert_texture.py path/to/sprite.png --output ps2/assets/sprite.fnftex
+```
+
+The converter scales the image to the selected maximum size, pads it to power-of-two dimensions and writes 16-bit RGBA5551 pixels. The C loader uploads it into GS VRAM. The current gameplay scene still uses primitive shapes; original sprite atlases have not yet been integrated.
+
+## Launch arguments
+
+The current ELF expects:
+
+- `argv[1]`: converted chart path.
+- `argv[2]`: converted raw PCM path.
+
+Without both arguments it displays the diagnostic scene. The filesystem layer initializes fileXio and USB mass-storage support; the exact path syntax depends on the launcher and mounted device (for example, a `mass:` path on a USB setup).
 
 ## Performance direction
 
-- Keep song loading bounded; do not load the full song library into RAM.
-- Stream music and preload only the active song's data.
+- Keep song loading bounded; never load the full song library into RAM.
+- Stream music and preload only the active song's chart and assets.
 - Use small atlases and a bounded texture cache.
 - Minimize per-frame allocation and GS state changes.
 - Synchronize note judgement to the audio clock, not the render loop.
-- Scale optional visual effects to protect note readability and frame pacing.
-- Validate on PCSX2 and real hardware; 60 FPS remains a target, not a verified result.
+- Scale optional effects to protect note readability and frame pacing.
+- Validate frame time, memory use, input latency and audio underruns on PCSX2 and real hardware.
+
+A 60 FPS target is a performance objective, not a verified result.
 
 ## Next milestones
 
-1. Verify the current gameplay ELF build and boot on PCSX2 and physical hardware.
-2. Validate fileXio/USB `mass:` access and audio playback on PCSX2 and hardware.
-3. Add sustain holds, opponent strumline, scoring UI and song events.
-4. Add hit feedback, score/health presentation and event/custom-note execution.
-5. Convert original characters, stages, note skins and fonts.
-6. Build Freeplay, Story Mode, pause, results, options and save data.
-7. Port events, alternate variations, custom note kinds and supported mod behavior.
+1. Validate the latest ELF build, boot, USB filesystem and audio on PCSX2 and physical PS2.
+2. Integrate original FNF sprite atlases, characters, stages, animations and fonts.
+3. Implement song events, custom note kinds, camera behavior and remaining chart features.
+4. Build main menu, Freeplay, Story Mode, pause, results, options and save data.
+5. Optimize memory, GS VRAM, frame pacing and audio/video synchronization.
