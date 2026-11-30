@@ -139,3 +139,25 @@ void fnf_rhythm_update(FnfRhythmState *state, uint64_t now_us, uint8_t held_lane
         }
     }
 }
+
+void fnf_rhythm_autoplay(FnfRhythmState *state, uint64_t now_us)
+{
+    uint16_t i;
+
+    if (state == NULL) return;
+
+    for (i = 0; i < state->note_count; ++i) {
+        FnfPs2Note *note = &state->notes[i];
+        uint64_t finish_time;
+
+        if (note->judged) continue;
+        finish_time = note->sustain_us > 0
+            ? note->sustain_end_us
+            : note->time_us + FNF_PS2_PERFECT_WINDOW_US;
+
+        if (now_us >= finish_time) {
+            note->judged = 1;
+            ++state->judged_count;
+        }
+    }
+}
