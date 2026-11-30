@@ -69,7 +69,10 @@ int main(int argc, char *argv[])
         if (game_ready) {
             uint64_t now_us = fnf_audio_get_time_us();
             uint8_t held_mask = pad_ready ? fnf_pad_get_held_lanes() : 0;
-            fnf_game_update(now_us, lane_mask, held_mask);
+            float camera_offset_x;
+            float camera_offset_y;
+            fnf_game_update(now_us, lane_mask, held_mask, &player_character, &opponent_character);
+            fnf_game_camera_offset(&camera_offset_x, &camera_offset_y);
             fnf_character_update(&player_character, now_us);
             fnf_character_update(&opponent_character, now_us);
             fnf_video_draw_game(
@@ -78,6 +81,10 @@ int main(int argc, char *argv[])
                 &player_character,
                 &opponent_character,
                 &game_stage,
+                fnf_game_camera_focus(),
+                fnf_game_camera_zoom(now_us),
+                camera_offset_x,
+                camera_offset_y,
                 now_us,
                 lane_mask
             );
