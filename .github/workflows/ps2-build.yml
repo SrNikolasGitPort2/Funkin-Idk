@@ -22,7 +22,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Test rhythm core
+      - name: Test rhythm core and binary chart loader
         run: make -f Makefile.host test
       - name: Test FNF chart converter
         run: python3 -m unittest discover -s tests -p "test_*.py"
