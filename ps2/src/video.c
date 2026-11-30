@@ -213,17 +213,17 @@ void fnf_video_draw_game(
 
     gsKit_clear(gs_global, black);
 
-    /* Character sprites sit behind the strumline panel, like the original game. */
+    gsKit_prim_sprite(gs_global, 104.0f, 28.0f, 536.0f, 440.0f, 1, panel);
+
+    /* Character sprites are drawn behind the opaque lane columns. */
     if (opponent_character != 0) {
-        fnf_character_draw(gs_global, opponent_character, 2.0f, 250.0f, 0.22f, 0,
+        fnf_character_draw(gs_global, opponent_character, 2.0f, 250.0f, 0.30f, 0,
                            GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0));
     }
     if (player_character != 0) {
-        fnf_character_draw(gs_global, player_character, 536.0f, 250.0f, 0.22f, 0,
+        fnf_character_draw(gs_global, player_character, 536.0f, 250.0f, 0.30f, 0,
                            GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0));
     }
-
-    gsKit_prim_sprite(gs_global, 104.0f, 28.0f, 536.0f, 440.0f, 1, panel);
 
     if (player != 0) {
         u64 health_color = player->health < 250 ? health_low : health_good;
