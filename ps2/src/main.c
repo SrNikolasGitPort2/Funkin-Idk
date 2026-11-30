@@ -1,7 +1,9 @@
 /*
  * Friday Night Funkin' — PlayStation 2 native runtime.
- * argv[1]=chart, argv[2]=mixed PCM, argv[3]=player character package,
- * argv[4]=opponent character package, argv[5]=stage package.
+ * Direct mode:
+ *   argv[1]=chart, argv[2]=mixed PCM, argv[3]=player character package,
+ *   argv[4]=opponent character package, argv[5]=stage package.
+ * Menu mode reads catalogs and song packages from mass:/FNF.
  */
 #include <sifrpc.h>
 
@@ -10,11 +12,14 @@
 #include "controller.h"
 #include "game.h"
 #include "filesystem.h"
+#include "menu.h"
 #include "video.h"
 
 static FnfCharacter player_character;
 static FnfCharacter opponent_character;
 static FnfStage game_stage;
+static FnfMenuState game_menu;
+static FnfMenuLaunch menu_launch;
 
 static void play_idle_or_first(FnfCharacter *character)
 {
@@ -25,12 +30,31 @@ static void play_idle_or_first(FnfCharacter *character)
     }
 }
 
+static void load_default_menu_assets(GSGLOBAL *gs)
+{
+    if (gs == 0) return;
+
+    /* Optional converted assets; gameplay remains usable if a package is absent. */
+    if (!game_stage.loaded) {
+        (void)fnf_stage_load(gs, "mass:/FNF/stages/mainStage", &game_stage);
+    }
+    if (!player_character.loaded &&
+        fnf_character_load(gs, "mass:/FNF/characters/bf", &player_character)) {
+        play_idle_or_first(&player_character);
+    }
+    if (!opponent_character.loaded &&
+        fnf_character_load(gs, "mass:/FNF/characters/dad", &opponent_character)) {
+        play_idle_or_first(&opponent_character);
+    }
+}
+
 int main(int argc, char *argv[])
 {
     int filesystem_ready;
     int pad_ready;
     int audio_ready;
     int game_ready = 0;
+    int menu_ready = 0;
     GSGLOBAL *gs;
 
     sceSifInitRpc(0);
@@ -43,11 +67,10 @@ int main(int argc, char *argv[])
     }
     gs = fnf_video_get_global();
 
-    if (filesystem_ready && argc >= 6 && fnf_stage_load(gs, argv[5], &game_stage)) {
-        /* Stage textures are loaded before character atlases to respect VRAM limits. */
-    }
-
     if (argc >= 3 && filesystem_ready && audio_ready) {
+        if (argc >= 6 && fnf_stage_load(gs, argv[5], &game_stage)) {
+            /* Stage textures are loaded before character atlases to respect VRAM limits. */
+        }
         if (argc >= 4 && fnf_character_load(gs, argv[3], &player_character)) {
             play_idle_or_first(&player_character);
         }
@@ -55,6 +78,13 @@ int main(int argc, char *argv[])
             play_idle_or_first(&opponent_character);
         }
         game_ready = fnf_game_start(argv[1], argv[2]);
+    } else {
+        fnf_menu_init(
+            &game_menu,
+            "mass:/FNF/songs/catalog.txt",
+            "mass:/FNF/weeks/catalog.txt"
+        );
+        menu_ready = 1;
     }
 
     for (;;) {
@@ -66,15 +96,24 @@ int main(int argc, char *argv[])
         if (pressed & FNF_PAD_UP)    lane_mask |= (1u << 2);
         if (pressed & FNF_PAD_RIGHT) lane_mask |= (1u << 3);
 
+        if (game_ready && fnf_game_is_complete()) {
+            fnf_audio_stop();
+            game_ready = 0;
+            if (menu_ready && fnf_menu_song_finished(&game_menu, &menu_launch)) {
+                game_ready = fnf_game_start(menu_launch.chart_path, menu_launch.audio_path);
+            }
+        }
+
         if (game_ready) {
             uint64_t now_us = fnf_audio_get_time_us();
             uint8_t held_mask = pad_ready ? fnf_pad_get_held_lanes() : 0;
             float camera_offset_x;
             float camera_offset_y;
+
             fnf_game_update(now_us, lane_mask, held_mask, &player_character, &opponent_character);
-            fnf_game_camera_offset(&camera_offset_x, &camera_offset_y);
             fnf_character_update(&player_character, now_us);
             fnf_character_update(&opponent_character, now_us);
+            fnf_game_camera_offset(&camera_offset_x, &camera_offset_y);
             fnf_video_draw_game(
                 fnf_game_rhythm_state(),
                 fnf_game_opponent_state(),
@@ -88,6 +127,14 @@ int main(int argc, char *argv[])
                 now_us,
                 lane_mask
             );
+        } else if (menu_ready) {
+            if (fnf_menu_update(&game_menu, pressed, &menu_launch)) {
+                load_default_menu_assets(gs);
+                if (audio_ready) {
+                    game_ready = fnf_game_start(menu_launch.chart_path, menu_launch.audio_path);
+                }
+            }
+            fnf_video_draw_menu(&game_menu);
         } else {
             fnf_video_draw_boot_screen(lane_mask);
         }
