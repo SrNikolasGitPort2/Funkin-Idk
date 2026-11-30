@@ -120,10 +120,10 @@ static int build_launch(const FnfMenuState *menu, uint16_t song_index,
     difficulty = song->difficulties[difficulty_index];
 
     if (snprintf(launch->chart_path, sizeof(launch->chart_path),
-                 "mass:/FNF/songs/%s/%s.fnfchart", song->id, difficulty) >=
+                 "%s/songs/%s/%s.fnfchart", menu->asset_root, song->id, difficulty) >=
         (int)sizeof(launch->chart_path)) return 0;
     if (snprintf(launch->audio_path, sizeof(launch->audio_path),
-                 "mass:/FNF/songs/%s/song.pcm", song->id) >=
+                 "%s/songs/%s/song.pcm", menu->asset_root, song->id) >=
         (int)sizeof(launch->audio_path)) return 0;
     return 1;
 }
@@ -178,6 +178,7 @@ void fnf_menu_init(FnfMenuState *menu, const char *song_catalog, const char *wee
     memset(menu, 0, sizeof(*menu));
     menu->screen = FNF_MENU_MAIN;
     menu->current_mode = FNF_MENU_MODE_FREEPLAY;
+    copy_field(menu->asset_root, sizeof(menu->asset_root), "mass:/FNF");
     load_songs(menu, song_catalog);
     load_weeks(menu, week_catalog);
 }
@@ -295,4 +296,30 @@ int fnf_menu_song_finished(FnfMenuState *menu, FnfMenuLaunch *launch)
 
     menu->screen = FNF_MENU_FREEPLAY;
     return 0;
+}
+
+void fnf_menu_init_from_root(FnfMenuState *menu)
+{
+    static const char *roots[] = {"mass:/FNF", "cdrom0:/FNF", "host:FNF"};
+    size_t i;
+
+    if (menu == 0) return;
+    for (i = 0; i < sizeof(roots) / sizeof(roots[0]); ++i) {
+        char song_catalog[96];
+        char week_catalog[96];
+
+        memset(menu, 0, sizeof(*menu));
+        menu->screen = FNF_MENU_MAIN;
+        menu->current_mode = FNF_MENU_MODE_FREEPLAY;
+        copy_field(menu->asset_root, sizeof(menu->asset_root), roots[i]);
+
+        if (snprintf(song_catalog, sizeof(song_catalog), "%s/songs/catalog.txt", roots[i]) >=
+            (int)sizeof(song_catalog)) continue;
+        if (snprintf(week_catalog, sizeof(week_catalog), "%s/weeks/catalog.txt", roots[i]) >=
+            (int)sizeof(week_catalog)) continue;
+
+        load_songs(menu, song_catalog);
+        load_weeks(menu, week_catalog);
+        if (menu->song_count > 0 || menu->week_count > 0) return;
+    }
 }
