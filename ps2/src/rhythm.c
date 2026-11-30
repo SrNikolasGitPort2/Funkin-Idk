@@ -2,6 +2,14 @@
 
 #include <stddef.h>
 
+static void fnf_rhythm_change_health(FnfRhythmState *state, int change)
+{
+    int health = (int)state->health + change;
+    if (health < 0) health = 0;
+    if (health > 1000) health = 1000;
+    state->health = (uint16_t)health;
+}
+
 void fnf_rhythm_init(FnfRhythmState *state)
 {
     uint16_t i;
@@ -16,6 +24,7 @@ void fnf_rhythm_init(FnfRhythmState *state)
     state->goods = 0;
     state->perfects = 0;
     state->holds_completed = 0;
+    state->health = 500;
 
     for (i = 0; i < FNF_PS2_MAX_NOTES; ++i) {
         state->notes[i].time_us = 0;
@@ -87,17 +96,20 @@ int fnf_rhythm_judge(FnfRhythmState *state, uint8_t lane, uint64_t now_us)
 
     if (best_delta <= FNF_PS2_PERFECT_WINDOW_US) {
         state->score += 350;
+        fnf_rhythm_change_health(state, 10);
         ++state->perfects;
         return 3;
     }
 
     if (best_delta <= FNF_PS2_GOOD_WINDOW_US) {
         state->score += 200;
+        fnf_rhythm_change_health(state, 6);
         ++state->goods;
         return 2;
     }
 
     state->score += 50;
+    fnf_rhythm_change_health(state, 2);
     return 1;
 }
 
@@ -121,11 +133,13 @@ void fnf_rhythm_update(FnfRhythmState *state, uint64_t now_us, uint8_t held_lane
                 ++state->holds_completed;
                 ++state->perfects;
                 state->score += 300;
+                fnf_rhythm_change_health(state, 8);
             } else if ((held_lanes & (1u << note->lane)) == 0) {
                 note->judged = 1;
                 note->holding = 0;
                 ++state->judged_count;
                 ++state->misses;
+                fnf_rhythm_change_health(state, -100);
                 state->combo = 0;
             }
             continue;
@@ -135,6 +149,7 @@ void fnf_rhythm_update(FnfRhythmState *state, uint64_t now_us, uint8_t held_lane
             note->judged = 1;
             ++state->judged_count;
             ++state->misses;
+            fnf_rhythm_change_health(state, -100);
             state->combo = 0;
         }
     }
