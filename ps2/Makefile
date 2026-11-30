@@ -1,6 +1,6 @@
 EE_BIN = build/funkin-ps2.elf
-EE_OBJS = src/main.o src/rhythm.o src/controller.o
-EE_LIBS = -lpad -ldebug
+EE_OBJS = src/main.o src/rhythm.o src/controller.o src/video.o
+EE_LIBS = -lgskit -ldmakit -lpad
 
 all: $(EE_BIN)
 
