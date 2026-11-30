@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Convert a modern FNF stage definition and its static prop images for PS2."""
+"""Convert a modern FNF stage into PS2 texture atlases and a binary manifest."""
 from __future__ import annotations
 
 import argparse
 import json
+import struct
 import sys
 from pathlib import Path
 
@@ -11,6 +12,20 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from convert_texture import convert_image
+from convert_character import pack_frames
+
+STAGE_MAGIC = b"FNFPS2S\0"
+STAGE_HEADER = struct.Struct("<8sHHHHf")
+STAGE_POSITIONS = struct.Struct("<ffffff")
+STAGE_PROP = struct.Struct("<BBHHHHffffffhHB")
+
+
+def as_pair(value, default=(0.0, 0.0)):
+    if isinstance(value, (int, float)):
+        return float(value), float(value)
+    if isinstance(value, list) and len(value) >= 2:
+        return float(value[0]), float(value[1])
+    return float(default[0]), float(default[1])
 
 
 def resolve_prop_image(root: Path, directory: str, asset_path: str) -> Path | None:
@@ -30,6 +45,73 @@ def resolve_prop_image(root: Path, directory: str, asset_path: str) -> Path | No
     return next((candidate for candidate in candidates if candidate.is_file()), None)
 
 
+def character_position(characters: dict, key: str) -> tuple[float, float]:
+    value = characters.get(key, {})
+    if isinstance(value, dict):
+        return as_pair(value.get("position", [0, 0]))
+    return as_pair(value)
+
+
+def write_binary_stage(output_dir: Path, manifest: dict) -> Path:
+    name = str(manifest["name"]).encode("utf-8")
+    atlases = [str(item).encode("utf-8") for item in manifest["atlases"]]
+    props = manifest["props"]
+    if len(name) >= 64 or len(atlases) > 8 or len(props) > 32:
+        raise ValueError("stage exceeds PS2 binary manifest limits")
+
+    positions = manifest["characters"]
+    payload = bytearray(STAGE_HEADER.pack(
+        STAGE_MAGIC,
+        1,
+        len(atlases),
+        len(props),
+        len(name),
+        float(manifest["cameraZoom"]),
+    ))
+    payload.extend(name)
+    payload.extend(STAGE_POSITIONS.pack(
+        *positions["bf"], *positions["gf"], *positions["dad"]
+    ))
+
+    for atlas_name in atlases:
+        if len(atlas_name) > 255:
+            raise ValueError("stage atlas filename is too long")
+        payload.extend(struct.pack("<B", len(atlas_name)))
+        payload.extend(atlas_name)
+
+    for prop in props:
+        prop_name = str(prop["name"]).encode("utf-8")
+        if len(prop_name) > 255:
+            raise ValueError("stage prop name is too long")
+
+        frame = prop.get("frame") or {}
+        atlas_index = int(frame.get("atlas", 255))
+        x = int(frame.get("x", 0))
+        y = int(frame.get("y", 0))
+        width = int(frame.get("width", 0))
+        height = int(frame.get("height", 0))
+        position = as_pair(prop.get("position", [0, 0]))
+        scale = as_pair(prop.get("scale", [1, 1]), (1, 1))
+        scroll = as_pair(prop.get("scroll", [1, 1]), (1, 1))
+
+        payload.extend(STAGE_PROP.pack(
+            len(prop_name),
+            atlas_index if atlas_index < 255 else 255,
+            x, y, width, height,
+            position[0], position[1],
+            scale[0], scale[1],
+            scroll[0], scroll[1],
+            int(prop.get("zIndex", 0)),
+            int(prop.get("danceEvery", 0)),
+            1 if prop.get("isPixel", False) else 0,
+        ))
+        payload.extend(prop_name)
+
+    target = output_dir / "stage.fnfstage"
+    target.write_bytes(payload)
+    return target
+
+
 def convert_stage(input_root: Path, output_root: Path, stage_id: str) -> Path:
     stage_path = input_root / "preload" / "data" / "stages" / f"{stage_id}.json"
     if not stage_path.is_file():
@@ -40,25 +122,42 @@ def convert_stage(input_root: Path, output_root: Path, stage_id: str) -> Path:
     output_dir = output_root / "stages" / stage_id
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    props = []
-    unresolved = []
-    for index, prop in enumerate(stage.get("props", [])):
+    raw_props = stage.get("props", [])
+    frames = {}
+    prop_sources = {}
+
+    for index, prop in enumerate(raw_props):
         asset_path = str(prop.get("assetPath", ""))
         source = resolve_prop_image(input_root, directory, asset_path) if asset_path else None
-        texture_name = None
-
+        frame_name = f"prop_{index:02d}"
         if source is not None:
-            texture_name = f"prop_{index:02d}.fnftex"
             with Image.open(source) as image:
-                payload = convert_image(image, 512)
-            (output_dir / texture_name).write_bytes(payload)
-        else:
+                frame = image.convert("RGBA")
+                frame.thumbnail((508, 508), resample=Image.Resampling.LANCZOS)
+                frames[frame_name] = frame
+            prop_sources[index] = frame_name
+
+    atlases, locations = pack_frames(frames, 512)
+    atlas_files = []
+    for index, atlas in enumerate(atlases):
+        filename = f"atlas_{index:02d}.fnftex"
+        (output_dir / filename).write_bytes(convert_image(atlas, 512))
+        atlas_files.append(filename)
+
+    props = []
+    unresolved = []
+    for index, prop in enumerate(raw_props):
+        asset_path = str(prop.get("assetPath", ""))
+        frame_name = prop_sources.get(index)
+        frame = locations.get(frame_name) if frame_name else None
+        if frame is None and asset_path:
             unresolved.append(asset_path)
 
         props.append({
             "name": prop.get("name", f"prop_{index}"),
             "assetPath": asset_path,
-            "texture": texture_name,
+            "texture": atlas_files[frame["atlas"]] if frame is not None else None,
+            "frame": frame,
             "position": prop.get("position", [0, 0]),
             "scale": prop.get("scale", [1, 1]),
             "scroll": prop.get("scroll", [1, 1]),
@@ -69,17 +168,24 @@ def convert_stage(input_root: Path, output_root: Path, stage_id: str) -> Path:
         })
 
     props.sort(key=lambda item: item["zIndex"])
+    raw_characters = stage.get("characters", {})
     manifest = {
         "version": 1,
         "id": stage_id,
         "name": stage.get("name", stage_id),
         "cameraZoom": stage.get("cameraZoom", 1.0),
-        "characters": stage.get("characters", {}),
+        "characters": {
+            "bf": character_position(raw_characters, "bf"),
+            "gf": character_position(raw_characters, "gf"),
+            "dad": character_position(raw_characters, "dad"),
+        },
+        "atlases": atlas_files,
         "props": props,
         "unresolvedAssets": unresolved,
     }
     manifest_path = output_dir / "stage.json"
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    write_binary_stage(output_dir, manifest)
     return manifest_path
 
 
