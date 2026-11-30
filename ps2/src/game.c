@@ -27,7 +27,7 @@ int fnf_game_start(const char *chart_path, const char *audio_path)
          * structure for later gameplay integration.
          */
         if (note->data < FNF_PS2_LANES) {
-            if (!fnf_rhythm_add_note(&game_rhythm, note->time_us, (uint8_t)note->data)) {
+            if (!fnf_rhythm_add_note_ex(&game_rhythm, note->time_us, (uint8_t)note->data, note->sustain_us)) {
                 return 0;
             }
         }
@@ -40,13 +40,13 @@ int fnf_game_start(const char *chart_path, const char *audio_path)
     return 1;
 }
 
-void fnf_game_update(uint64_t audio_time_us, uint8_t pressed_lanes)
+void fnf_game_update(uint64_t audio_time_us, uint8_t pressed_lanes, uint8_t held_lanes)
 {
     uint8_t lane;
 
     if (!game_ready) return;
 
-    fnf_rhythm_update(&game_rhythm, audio_time_us);
+    fnf_rhythm_update(&game_rhythm, audio_time_us, held_lanes);
     for (lane = 0; lane < FNF_PS2_LANES; ++lane) {
         if (pressed_lanes & (1u << lane)) {
             (void)fnf_rhythm_judge(&game_rhythm, lane, audio_time_us);
