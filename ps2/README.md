@@ -20,7 +20,7 @@ This directory is a separate native PS2 runtime. It does not change the existing
 
 ## Current limitations
 
-**This is not yet a playable FNF port.** The current ELF is a platform bring-up scene. It does not yet load converted charts into gameplay, automatically start songs, draw original FNF assets, or provide the original menus and game modes. The audio backend is present but still needs a worker-thread integration and mounted filesystem support.
+**This is not yet a playable FNF port.** The current ELF is a platform bring-up scene. It does not yet load converted charts into gameplay, automatically start songs, draw original FNF assets, or provide the original menus and game modes. The audio backend initializes audsrv and can stream raw PCM on a dedicated EE worker thread. It still needs mounted filesystem support and real-console/PCSX2 audio validation.
 
 The chart converter currently accepts charts using millisecond timing (`timeFormat: "ms"`). It preserves note time, strumline data, sustain length, BPM changes and note-kind names in the converted file. Song events are flagged but not executed by the runtime yet. Custom note-kind behavior is also not implemented.
 
@@ -76,8 +76,8 @@ The output is raw 48 kHz, signed 16-bit, stereo PCM. It is streamed in 4 KiB chu
 ## Next milestones
 
 1. Verify the current audio-enabled ELF build and boot on PCSX2 and physical hardware.
-2. Add a worker thread, mounted filesystem support and audio-clock synchronization.
-3. Connect the binary chart loader to the gameplay loop.
+2. Add a mounted filesystem layer for USB/disc content and validate audio playback.
+3. Connect the binary chart loader and audio clock to the gameplay loop.
 4. Render falling notes, sustain notes and hit feedback.
 5. Convert original characters, stages, note skins and fonts.
 6. Build Freeplay, Story Mode, pause, results, options and save data.
