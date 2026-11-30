@@ -428,7 +428,10 @@ void fnf_video_draw_menu(const FnfMenuState *menu)
         fnf_video_draw_number(gs_global, menu->result_health, 520.0f, 328.0f, 3, 2.0f, white);
     } else {
         fnf_video_draw_centered_text(gs_global, "OPTIONS", 150.0f, 3.0f, selected);
-        fnf_video_draw_centered_text(gs_global, "OPTIONS NOT READY", 228.0f, 2.0f, warning);
+        fnf_video_draw_centered_text(gs_global, "VOLUME", 220.0f, 2.0f, muted);
+        fnf_video_draw_number(gs_global, menu->volume, 302.0f, 254.0f, 3, 3.0f, selected);
+        fnf_video_draw_centered_text(gs_global, "LEFT RIGHT CHANGE", 316.0f, 1.5f, white);
+        fnf_video_draw_centered_text(gs_global, "X SAVE", 346.0f, 1.5f, muted);
     }
 
     fnf_video_draw_text(gs_global, "UP DOWN MOVE", 34.0f, 412.0f, 1.5f, muted);
