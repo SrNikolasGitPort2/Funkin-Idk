@@ -18,8 +18,8 @@
 #define FNF_AUDIO_BYTES_PER_SECOND (FNF_AUDIO_RATE * FNF_AUDIO_CHANNELS * FNF_AUDIO_BYTES_PER_SAMPLE)
 #define FNF_AUDIO_CHUNK_BYTES 4096
 
-extern unsigned char audsrv_irx[];
-extern unsigned int size_audsrv_irx;
+extern unsigned char _binary_build_audsrv_irx_start[];
+extern unsigned char _binary_build_audsrv_irx_end[];
 
 static int audio_ready;
 static volatile int audio_thread_running;
@@ -50,8 +50,8 @@ int fnf_audio_init(void)
 
     if (SifSearchModuleByName("audsrv") < 0) {
         module_id = SifExecModuleBuffer(
-            audsrv_irx,
-            size_audsrv_irx,
+            _binary_build_audsrv_irx_start,
+            (uint32_t)(_binary_build_audsrv_irx_end - _binary_build_audsrv_irx_start),
             0,
             NULL,
             &module_result
