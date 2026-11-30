@@ -14,13 +14,15 @@ on:
   workflow_dispatch:
 
 jobs:
-  rhythm-tests:
+  portable-tests:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Run portable gameplay-core tests
+      - name: Test rhythm core
         run: make -f ps2/Makefile.host test
+      - name: Test FNF chart converter
+        run: python3 -m unittest discover -s ps2/tests -p "test_*.py"
 
   ps2-elf:
     runs-on: ubuntu-latest
