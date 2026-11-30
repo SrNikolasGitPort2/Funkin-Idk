@@ -7,11 +7,15 @@ EE_LIBS = -lgskit -ldmakit -lpad -laudsrv -lpatches
 
 all: $(EE_BIN)
 
-src/audsrv_irx.o: $(PS2SDK)/iop/irx/audsrv.irx
-	bin2o $< $@ audsrv_irx
+build/audsrv.irx: $(PS2SDK)/iop/irx/audsrv.irx
+	@mkdir -p build
+	cp $< $@
+
+src/audsrv_irx.o: build/audsrv.irx
+	mips64r5900el-ps2-elf-objcopy -I binary -O elf32-littlemips -B mips $< $@
 
 clean:
-	rm -f $(EE_OBJS) $(EE_BIN)
+	rm -f $(EE_OBJS) $(EE_BIN) build/audsrv.irx
 
 .PHONY: all clean
 
