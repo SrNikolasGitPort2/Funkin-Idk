@@ -20,5 +20,6 @@ uint8_t fnf_game_camera_focus(void);
 float fnf_game_camera_zoom(uint64_t now_us);
 void fnf_game_camera_offset(float *x, float *y);
 int fnf_game_is_ready(void);
+int fnf_game_is_complete(void);
 
 #endif
