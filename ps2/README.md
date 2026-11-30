@@ -25,7 +25,7 @@ This is a separate native PS2 runtime. The original HaxeFlixel/Lime project and 
 
 **This is an early playable gameplay prototype, not a complete FNF port.** It can load a converted chart and PCM file when valid filesystem paths are supplied, render two four-lane strumlines, and judge player inputs against the audio clock.
 
-It can load optional converted player/opponent character atlases and play their animation timelines. It does not yet include original stage backgrounds/props, full character behavior and dance logic, camera effects, song events, custom note-kind behavior, menus, Story Mode, Freeplay, results, options or save data. The USB/fileXio modules and audio backend are implemented but still need validation on PCSX2 and a physical console.
+It can load optional converted player/opponent character atlases, play basic animation timelines, and draw static stage props from a converted stage package. Animated stage props, full character dance logic, camera effects, song events, custom note-kind behavior, menus, Story Mode, Freeplay, results, options and save data remain incomplete. The USB/fileXio modules and audio backend are implemented but still need validation on PCSX2 and a physical console.
 
 The chart converter currently accepts `timeFormat: "ms"`. It preserves note time, strumline data, sustain length, BPM changes and note-kind names. Song events are flagged in the binary chart but are not executed by the runtime. Custom note-kind parameters are not yet converted.
 
@@ -98,6 +98,7 @@ The current ELF expects:
 - `argv[2]`: converted raw PCM path.
 - `argv[3]` (optional): player character package directory.
 - `argv[4]` (optional): opponent character package directory.
+- `argv[5]` (optional): converted stage package directory.
 
 Without the first two arguments it displays the diagnostic scene. Character packages are loaded when the optional paths are supplied. The filesystem layer initializes fileXio and USB mass-storage support; the exact path syntax depends on the launcher and mounted device (for example, a `mass:` path on a USB setup).
 
@@ -123,7 +124,7 @@ To export a stage definition and its static prop images:
 python3 ps2/tools/convert_stage.py mainStage --input assets --output ps2/assets
 ```
 
-The stage manifest preserves prop positions, scales, scroll factors, z-order and character placement. Animated stage props still need runtime animation integration.
+The stage converter packs static prop images into shared GS atlases and writes both `stage.json` and `stage.fnfstage`. The runtime loads the compact manifest, draws static props, and uses stage character positions for a basic camera transform. Animated stage props and scripted camera behavior are not implemented yet.
 
 ## Performance direction
 
