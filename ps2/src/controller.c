@@ -33,7 +33,6 @@ int fnf_pad_init(void)
 
 uint16_t fnf_pad_poll(void)
 {
-    uint16_t current_buttons;
     uint16_t newly_pressed;
 
     if (!pad_ready) return 0;
@@ -42,7 +41,11 @@ uint16_t fnf_pad_poll(void)
         current_buttons = 0;
         return 0;
     }
-    if (padRead(0, 0, &pad_status) == 0) return 0;
+    if (padRead(0, 0, &pad_status) == 0) {
+        previous_buttons = 0;
+        current_buttons = 0;
+        return 0;
+    }
 
     /* libpad reports buttons active-low; invert to get pressed bits. */
     current_buttons = (uint16_t)(pad_status.btns ^ 0xFFFF);
