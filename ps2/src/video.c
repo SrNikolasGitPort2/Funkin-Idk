@@ -80,6 +80,7 @@ void fnf_video_draw_game(const FnfRhythmState *state, uint64_t now_us, uint8_t a
     static const u64 receptor = GS_SETREG_RGBAQ(230, 230, 245, 0x80, 0);
     static const u64 accent = GS_SETREG_RGBAQ(70, 190, 255, 0x80, 0);
     static const u64 note_color = GS_SETREG_RGBAQ(90, 205, 255, 0x80, 0);
+    static const u64 hold_color = GS_SETREG_RGBAQ(55, 130, 190, 0x80, 0);
     int lane;
     uint16_t i;
     float left = 160.0f;
@@ -116,6 +117,12 @@ void fnf_video_draw_game(const FnfRhythmState *state, uint64_t now_us, uint8_t a
 
         y = 360.0f - ((float)delta_us * 0.00024f);
         x = left + (lane_width + gap) * (float)note->lane;
+        if (note->sustain_us > 0) {
+            float hold_height = (float)note->sustain_us * 0.00024f;
+            if (hold_height > 320.0f) hold_height = 320.0f;
+            gsKit_prim_sprite(gs_global, x + 24.0f, y - hold_height,
+                              x + 48.0f, y + 2.0f, 3, note->holding ? accent : hold_color);
+        }
         gsKit_prim_sprite(gs_global, x + 10.0f, y - 8.0f,
                           x + lane_width - 10.0f, y + 8.0f, 4, note_color);
     }
