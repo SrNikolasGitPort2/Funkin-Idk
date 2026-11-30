@@ -439,3 +439,19 @@ void fnf_video_draw_menu(const FnfMenuState *menu)
     gsKit_queue_reset(gs_global->Per_Queue);
 }
 
+
+void fnf_video_draw_pause(void)
+{
+    static const u64 black = GS_SETREG_RGBAQ(4, 4, 8, 0x80, 0);
+    static const u64 white = GS_SETREG_RGBAQ(245, 245, 255, 0x80, 0);
+    static const u64 selected = GS_SETREG_RGBAQ(90, 205, 255, 0x80, 0);
+    if (gs_global == 0) return;
+
+    gsKit_clear(gs_global, black);
+    fnf_video_draw_centered_text(gs_global, "PAUSED", 150.0f, 4.0f, selected);
+    fnf_video_draw_centered_text(gs_global, "START RESUME", 238.0f, 2.0f, white);
+    fnf_video_draw_centered_text(gs_global, "O QUIT SONG", 278.0f, 2.0f, white);
+    gsKit_sync_flip(gs_global);
+    gsKit_queue_exec(gs_global);
+    gsKit_queue_reset(gs_global->Per_Queue);
+}
