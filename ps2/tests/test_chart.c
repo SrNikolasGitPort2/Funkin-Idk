@@ -48,7 +48,7 @@ typedef struct TEST_PACKED {
 int main(void)
 {
     FILE *file = tmpfile();
-    TestHeader header = {{'F','N','F','P','S','2','C','\0'}, 1, 28, 2, 1, 1, 0};
+    TestHeader header = {{'F','N','F','P','S','2','C','\0'}, 2, 32, 2, 1, 1, 1, 0};
     TestTempo tempo = {0, 120.0f, 4, 4};
     TestNote notes[2] = {
         {500000, 0, 250000, 0, 0},
