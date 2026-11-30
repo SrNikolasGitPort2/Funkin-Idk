@@ -47,6 +47,14 @@ int main(void)
     assert(state.misses == 2);
     assert(state.combo == 0);
 
+    /* Opponent notes auto-complete on their chart time without player misses. */
+    assert(fnf_rhythm_add_note_ex(&state, 6000000, 1, 500000));
+    fnf_rhythm_autoplay(&state, 6200000);
+    assert(state.holds_completed == 1);
+    fnf_rhythm_autoplay(&state, 6500000);
+    assert(state.judged_count == 7);
+    assert(state.misses == 2);
+
     puts("PS2 rhythm core tests: PASS");
     return 0;
 }
