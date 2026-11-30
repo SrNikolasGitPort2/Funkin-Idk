@@ -60,6 +60,19 @@ int main(void)
     assert(!fnf_menu_update(&menu, FNF_PAD_CROSS, &launch));
     assert(menu.screen == FNF_MENU_FREEPLAY);
 
+    assert(!fnf_menu_update(&menu, FNF_PAD_CIRCLE, &launch));
+    assert(menu.screen == FNF_MENU_MAIN);
+    assert(!fnf_menu_update(&menu, FNF_PAD_DOWN, &launch));
+    assert(!fnf_menu_update(&menu, FNF_PAD_DOWN, &launch));
+    assert(menu.main_selection == 2);
+    assert(!fnf_menu_update(&menu, FNF_PAD_CROSS, &launch));
+    assert(menu.screen == FNF_MENU_OPTIONS);
+    assert(menu.volume == 85);
+    assert(!fnf_menu_update(&menu, FNF_PAD_LEFT, &launch));
+    assert(menu.volume == 80);
+    assert(!fnf_menu_update(&menu, FNF_PAD_RIGHT, &launch));
+    assert(menu.volume == 85);
+
     remove("build/songs_catalog_test.txt");
     remove("build/weeks_catalog_test.txt");
     puts("PS2 menu tests: PASS");
