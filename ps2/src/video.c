@@ -417,9 +417,9 @@ void fnf_video_draw_menu(const FnfMenuState *menu)
     } else if (menu->screen == FNF_MENU_RESULTS) {
         fnf_video_draw_centered_text(gs_global, "RESULTS", 132.0f, 3.0f, selected);
         fnf_video_draw_centered_text(gs_global, "SCORE", 182.0f, 2.0f, muted);
-        fnf_video_draw_number(gs_global, menu->result_score, 276.0f, 202.0f, 6, 2.0f, white);
+        fnf_video_draw_number(gs_global, menu->result_score, 292.0f, 202.0f, 7, 2.0f, white);
         fnf_video_draw_text(gs_global, "MISSES", 120.0f, 254.0f, 2.0f, muted);
-        fnf_video_draw_number(gs_global, menu->result_misses, 196.0f, 254.0f, 3, 2.0f, white);
+        fnf_video_draw_number(gs_global, menu->result_misses, 196.0f, 254.0f, 4, 2.0f, white);
         fnf_video_draw_text(gs_global, "COMBO", 300.0f, 254.0f, 2.0f, muted);
         fnf_video_draw_number(gs_global, menu->result_combo, 380.0f, 254.0f, 4, 2.0f, white);
         fnf_video_draw_centered_text(gs_global, "ACCURACY", 300.0f, 2.0f, muted);
