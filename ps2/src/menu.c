@@ -166,7 +166,7 @@ void fnf_menu_set_results(FnfMenuState *menu, uint32_t score, uint32_t misses,
     menu->result_score = score;
     menu->result_misses = misses;
     menu->result_combo = combo;
-    menu->result_health = (uint8_t)(health > 100 ? 100 : health);
+    menu->result_health = (uint8_t)(health >= 1000 ? 100 : health / 10);
     judged = hits + misses;
     menu->result_accuracy = judged == 0 ? 0 : (uint8_t)((hits * 100u) / judged);
     menu->screen = FNF_MENU_RESULTS;
