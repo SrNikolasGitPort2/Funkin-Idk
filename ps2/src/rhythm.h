@@ -12,8 +12,11 @@
 
 typedef struct {
     uint64_t time_us;
+    uint64_t sustain_end_us;
+    uint32_t sustain_us;
     uint8_t lane;
     uint8_t judged;
+    uint8_t holding;
 } FnfPs2Note;
 
 typedef struct {
@@ -25,11 +28,13 @@ typedef struct {
     uint32_t misses;
     uint32_t goods;
     uint32_t perfects;
+    uint32_t holds_completed;
 } FnfRhythmState;
 
 void fnf_rhythm_init(FnfRhythmState *state);
 int fnf_rhythm_add_note(FnfRhythmState *state, uint64_t time_us, uint8_t lane);
+int fnf_rhythm_add_note_ex(FnfRhythmState *state, uint64_t time_us, uint8_t lane, uint32_t sustain_us);
 int fnf_rhythm_judge(FnfRhythmState *state, uint8_t lane, uint64_t now_us);
-void fnf_rhythm_update(FnfRhythmState *state, uint64_t now_us);
+void fnf_rhythm_update(FnfRhythmState *state, uint64_t now_us, uint8_t held_lanes);
 
 #endif
