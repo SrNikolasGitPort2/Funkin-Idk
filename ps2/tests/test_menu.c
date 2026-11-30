@@ -1,0 +1,60 @@
+#include "../src/menu.h"
+#include "../src/controller.h"
+
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(void)
+{
+    FnfMenuState menu;
+    FnfMenuLaunch launch;
+    FILE *file;
+
+    file = fopen("build/songs_catalog_test.txt", "w");
+    assert(file != NULL);
+    fputs("bopeebo|Bopeebo|normal,hard\ntutorial|Tutorial|easy,normal,hard\n", file);
+    fclose(file);
+
+    file = fopen("build/weeks_catalog_test.txt", "w");
+    assert(file != NULL);
+    fputs("week1|DADDY DEAREST|bopeebo,tutorial\n", file);
+    fclose(file);
+
+    fnf_menu_init(&menu, "build/songs_catalog_test.txt", "build/weeks_catalog_test.txt");
+    assert(menu.song_count == 2);
+    assert(menu.week_count == 1);
+    assert(menu.screen == FNF_MENU_MAIN);
+
+    /* Main menu -> Story Mode -> sequential week songs. */
+    assert(!fnf_menu_update(&menu, FNF_PAD_DOWN, &launch));
+    assert(menu.main_selection == 1);
+    assert(!fnf_menu_update(&menu, FNF_PAD_CROSS, &launch));
+    assert(menu.screen == FNF_MENU_STORY);
+    assert(fnf_menu_update(&menu, FNF_PAD_CROSS, &launch));
+    assert(strcmp(launch.chart_path, "mass:/FNF/songs/bopeebo/normal.fnfchart") == 0);
+    assert(fnf_menu_song_finished(&menu, &launch));
+    assert(strcmp(launch.chart_path, "mass:/FNF/songs/tutorial/easy.fnfchart") == 0);
+    assert(!fnf_menu_song_finished(&menu, &launch));
+    assert(menu.screen == FNF_MENU_STORY);
+
+    /* Back to main, open Freeplay and choose a difficulty. */
+    assert(!fnf_menu_update(&menu, FNF_PAD_CIRCLE, &launch));
+    assert(menu.screen == FNF_MENU_MAIN);
+    assert(!fnf_menu_update(&menu, FNF_PAD_UP, &launch));
+    assert(menu.main_selection == 0);
+    assert(!fnf_menu_update(&menu, FNF_PAD_CROSS, &launch));
+    assert(menu.screen == FNF_MENU_FREEPLAY);
+    assert(!fnf_menu_update(&menu, FNF_PAD_DOWN, &launch));
+    assert(menu.song_selection == 1);
+    assert(!fnf_menu_update(&menu, FNF_PAD_RIGHT, &launch));
+    assert(!fnf_menu_update(&menu, FNF_PAD_RIGHT, &launch));
+    assert(fnf_menu_update(&menu, FNF_PAD_CROSS, &launch));
+    assert(strcmp(launch.chart_path, "mass:/FNF/songs/tutorial/hard.fnfchart") == 0);
+    assert(strcmp(launch.audio_path, "mass:/FNF/songs/tutorial/song.pcm") == 0);
+
+    remove("build/songs_catalog_test.txt");
+    remove("build/weeks_catalog_test.txt");
+    puts("PS2 menu tests: PASS");
+    return 0;
+}
