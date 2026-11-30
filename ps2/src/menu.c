@@ -6,6 +6,7 @@
 #include "controller.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static void copy_field(char *destination, size_t capacity, const char *source)
@@ -137,7 +138,65 @@ static int find_song(const FnfMenuState *menu, const char *song_id)
     return -1;
 }
 
-static int build_launch(const FnfMenuState *menu, uint16_t song_index,
+static void load_scores(FnfMenuState *menu)
+{
+    char path[96];
+    char line[160];
+    FILE *file;
+
+    if (menu == 0) return;
+    if (snprintf(path, sizeof(path), "%s/scores.txt", menu->asset_root) >= (int)sizeof(path)) return;
+    file = fopen(path, "r");
+    if (file == 0) return;
+
+    while (fgets(line, sizeof(line), file) != 0) {
+        char *song_id = strtok(line, "|");
+        char *difficulty_id = strtok(0, "|");
+        char *score_text = strtok(0, "|");
+        unsigned long score;
+        uint16_t song_index;
+        if (song_id == 0 || difficulty_id == 0 || score_text == 0) continue;
+        score = strtoul(score_text, 0, 10);
+
+        for (song_index = 0; song_index < menu->song_count; ++song_index) {
+            FnfMenuSong *song = &menu->songs[song_index];
+            uint8_t difficulty_index;
+            if (strcmp(song->id, song_id) != 0) continue;
+            for (difficulty_index = 0; difficulty_index < song->difficulty_count; ++difficulty_index) {
+                if (strcmp(song->difficulties[difficulty_index], difficulty_id) == 0 &&
+                    score > song->best_scores[difficulty_index]) {
+                    song->best_scores[difficulty_index] = (uint32_t)score;
+                }
+            }
+        }
+    }
+    fclose(file);
+}
+
+static void save_scores(const FnfMenuState *menu)
+{
+    char path[96];
+    FILE *file;
+    uint16_t song_index;
+
+    if (menu == 0) return;
+    if (snprintf(path, sizeof(path), "%s/scores.txt", menu->asset_root) >= (int)sizeof(path)) return;
+    file = fopen(path, "w");
+    if (file == 0) return;
+
+    for (song_index = 0; song_index < menu->song_count; ++song_index) {
+        const FnfMenuSong *song = &menu->songs[song_index];
+        uint8_t difficulty_index;
+        for (difficulty_index = 0; difficulty_index < song->difficulty_count; ++difficulty_index) {
+            if (song->best_scores[difficulty_index] == 0) continue;
+            fprintf(file, "%s|%s|%lu\n", song->id, song->difficulties[difficulty_index],
+                    (unsigned long)song->best_scores[difficulty_index]);
+        }
+    }
+    fclose(file);
+}
+
+static int build_launch(FnfMenuState *menu, uint16_t song_index,
                         uint8_t difficulty_index, FnfMenuLaunch *launch)
 {
     const FnfMenuSong *song;
@@ -148,6 +207,8 @@ static int build_launch(const FnfMenuState *menu, uint16_t song_index,
     if (song->difficulty_count == 0) return 0;
     if (difficulty_index >= song->difficulty_count) difficulty_index = 0;
     difficulty = song->difficulties[difficulty_index];
+    menu->current_song_index = song_index;
+    menu->current_difficulty_index = difficulty_index;
 
     if (snprintf(launch->chart_path, sizeof(launch->chart_path),
                  "%s/songs/%s/%s.fnfchart", menu->asset_root, song->id, difficulty) >=
@@ -193,12 +254,22 @@ void fnf_menu_set_results(FnfMenuState *menu, uint32_t score, uint32_t misses,
 {
     uint32_t judged;
     if (menu == 0) return;
+    menu->result_new_best = 0;
     menu->result_score = score;
     menu->result_misses = misses;
     menu->result_combo = combo;
     menu->result_health = (uint8_t)(health >= 1000 ? 100 : health / 10);
     judged = hits + misses;
     menu->result_accuracy = judged == 0 ? 0 : (uint8_t)((hits * 100u) / judged);
+    if (menu->current_song_index < menu->song_count &&
+        menu->current_difficulty_index < menu->songs[menu->current_song_index].difficulty_count) {
+        uint32_t *best = &menu->songs[menu->current_song_index].best_scores[menu->current_difficulty_index];
+        if (score > *best) {
+            *best = score;
+            menu->result_new_best = 1;
+            save_scores(menu);
+        }
+    }
     menu->screen = FNF_MENU_RESULTS;
 }
 
@@ -213,6 +284,7 @@ void fnf_menu_init(FnfMenuState *menu, const char *song_catalog, const char *wee
     load_songs(menu, song_catalog);
     load_weeks(menu, week_catalog);
     load_config(menu);
+    load_scores(menu);
 }
 
 int fnf_menu_update(FnfMenuState *menu, uint16_t pressed_buttons, FnfMenuLaunch *launch)
@@ -365,11 +437,13 @@ void fnf_menu_init_from_root(FnfMenuState *menu)
         load_weeks(menu, week_catalog);
         if (menu->song_count > 0 || menu->week_count > 0) {
             load_config(menu);
+            load_scores(menu);
             return;
         }
     }
     copy_field(menu->asset_root, sizeof(menu->asset_root), roots[0]);
     load_config(menu);
+    load_scores(menu);
 }
 
 void fnf_menu_cancel_game(FnfMenuState *menu)
