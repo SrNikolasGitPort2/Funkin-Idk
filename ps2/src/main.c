@@ -8,6 +8,9 @@
 #include "rhythm.h"
 #include "video.h"
 
+/* Large chart state belongs in static memory, not the small EE stack. */
+static FnfRhythmState rhythm_state;
+
 int main(int argc, char *argv[])
 {
     int pad_ready;
@@ -21,10 +24,7 @@ int main(int argc, char *argv[])
         for (;;) { }
     }
 
-    {
-        FnfRhythmState state;
-        fnf_rhythm_init(&state);
-    }
+    fnf_rhythm_init(&rhythm_state);
 
     for (;;) {
         uint16_t pressed = pad_ready ? fnf_pad_poll() : 0;
