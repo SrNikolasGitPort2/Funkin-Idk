@@ -117,6 +117,72 @@ static void fnf_video_draw_number(GSGLOBAL *gs, uint32_t value, float x, float y
     }
 }
 
+static const uint8_t fnf_letter_glyphs[26][5] = {
+    {2, 5, 7, 5, 5}, {6, 5, 6, 5, 6}, {3, 4, 4, 4, 3},
+    {6, 5, 5, 5, 6}, {7, 4, 6, 4, 7}, {7, 4, 6, 4, 4},
+    {3, 4, 5, 5, 3}, {5, 5, 7, 5, 5}, {7, 2, 2, 2, 7},
+    {1, 1, 1, 5, 2}, {5, 5, 6, 5, 5}, {4, 4, 4, 4, 7},
+    {5, 7, 7, 5, 5}, {5, 7, 7, 7, 5}, {2, 5, 5, 5, 2},
+    {6, 5, 6, 4, 4}, {2, 5, 5, 7, 3}, {6, 5, 6, 5, 5},
+    {3, 4, 2, 1, 6}, {7, 2, 2, 2, 2}, {5, 5, 5, 5, 7},
+    {5, 5, 5, 5, 2}, {5, 5, 7, 7, 5}, {5, 5, 2, 5, 5},
+    {5, 5, 2, 2, 2}, {7, 1, 2, 4, 7}
+};
+
+static void fnf_video_draw_letter(GSGLOBAL *gs, uint8_t letter, float x, float y, float scale, u64 color)
+{
+    int row;
+    int column;
+    if (letter < 'A' || letter > 'Z') return;
+
+    for (row = 0; row < 5; ++row) {
+        for (column = 0; column < 3; ++column) {
+            if (fnf_letter_glyphs[letter - 'A'][row] & (1u << (2 - column))) {
+                float px = x + (float)column * scale;
+                float py = y + (float)row * scale;
+                gsKit_prim_sprite(gs, px, py, px + scale, py + scale, 5, color);
+            }
+        }
+    }
+}
+
+static void fnf_video_draw_text(GSGLOBAL *gs, const char *value, float x, float y, float scale, u64 color)
+{
+    const unsigned char *cursor = (const unsigned char *)value;
+    if (gs == 0 || value == 0) return;
+
+    while (*cursor != '\0') {
+        uint8_t character = *cursor++;
+        if (character >= 'a' && character <= 'z') character = (uint8_t)(character - 'a' + 'A');
+
+        if (character >= '0' && character <= '9') {
+            fnf_video_draw_digit(gs, (uint8_t)(character - '0'), x, y, scale, color);
+        } else if (character >= 'A' && character <= 'Z') {
+            fnf_video_draw_letter(gs, character, x, y, scale, color);
+        } else if (character == '-') {
+            gsKit_prim_sprite(gs, x, y + scale * 2.0f, x + scale * 3.0f,
+                              y + scale * 3.0f, 5, color);
+        } else if (character == ':') {
+            gsKit_prim_sprite(gs, x + scale, y + scale, x + scale * 2.0f,
+                              y + scale * 2.0f, 5, color);
+            gsKit_prim_sprite(gs, x + scale, y + scale * 4.0f, x + scale * 2.0f,
+                              y + scale * 5.0f, 5, color);
+        } else if (character == '.') {
+            gsKit_prim_sprite(gs, x + scale, y + scale * 4.0f, x + scale * 2.0f,
+                              y + scale * 5.0f, 5, color);
+        } else if (character == '/') {
+            static const uint8_t slash[5] = {1, 1, 2, 4, 4};
+            int row;
+            for (row = 0; row < 5; ++row) {
+                if (slash[row] & 4) gsKit_prim_sprite(gs, x, y + row * scale, x + scale, y + (row + 1) * scale, 5, color);
+                if (slash[row] & 2) gsKit_prim_sprite(gs, x + scale, y + row * scale, x + scale * 2.0f, y + (row + 1) * scale, 5, color);
+                if (slash[row] & 1) gsKit_prim_sprite(gs, x + scale * 2.0f, y + row * scale, x + scale * 3.0f, y + (row + 1) * scale, 5, color);
+            }
+        }
+        x += scale * 4.0f;
+    }
+}
+
 static void fnf_video_draw_strumline(
     const FnfRhythmState *state,
     uint64_t now_us,
@@ -289,3 +355,66 @@ void fnf_video_draw_game(
     gsKit_queue_exec(gs_global);
     gsKit_queue_reset(gs_global->Per_Queue);
 }
+void fnf_video_draw_menu(const FnfMenuState *menu)
+{
+    static const u64 black = GS_SETREG_RGBAQ(4, 4, 8, 0x80, 0);
+    static const u64 white = GS_SETREG_RGBAQ(245, 245, 255, 0x80, 0);
+    static const u64 muted = GS_SETREG_RGBAQ(130, 140, 160, 0x80, 0);
+    static const u64 selected = GS_SETREG_RGBAQ(90, 205, 255, 0x80, 0);
+    static const u64 warning = GS_SETREG_RGBAQ(255, 130, 100, 0x80, 0);
+    if (gs_global == 0 || menu == 0) return;
+
+    gsKit_clear(gs_global, black);
+    fnf_video_draw_text(gs_global, "FRIDAY NIGHT FUNKIN", 132.0f, 54.0f, 3.0f, white);
+    fnf_video_draw_text(gs_global, "PLAYSTATION 2", 226.0f, 82.0f, 2.0f, selected);
+
+    if (menu->screen == FNF_MENU_MAIN) {
+        fnf_video_draw_text(gs_global, "FREEPLAY", 250.0f, 176.0f, 3.0f,
+                            menu->main_selection == 0 ? selected : white);
+        fnf_video_draw_text(gs_global, "STORY MODE", 234.0f, 224.0f, 3.0f,
+                            menu->main_selection == 1 ? selected : white);
+        fnf_video_draw_text(gs_global, "OPTIONS", 254.0f, 272.0f, 3.0f,
+                            menu->main_selection == 2 ? selected : white);
+    } else if (menu->screen == FNF_MENU_FREEPLAY) {
+        fnf_video_draw_text(gs_global, "FREEPLAY", 250.0f, 142.0f, 3.0f, selected);
+        if (menu->song_count == 0) {
+            fnf_video_draw_text(gs_global, "NO SONGS FOUND", 208.0f, 224.0f, 2.0f, warning);
+            fnf_video_draw_text(gs_global, "BUILD SONG CATALOG", 176.0f, 254.0f, 2.0f, muted);
+        } else {
+            const FnfMenuSong *song = &menu->songs[menu->song_selection];
+            fnf_video_draw_text(gs_global, song->name, 160.0f, 214.0f, 3.0f, white);
+            fnf_video_draw_text(gs_global, "DIFFICULTY", 210.0f, 274.0f, 2.0f, muted);
+            if (song->difficulty_count > 0) {
+                fnf_video_draw_text(gs_global,
+                    song->difficulties[menu->difficulty_selection],
+                    270.0f, 304.0f, 2.0f, selected);
+            }
+            fnf_video_draw_text(gs_global, "SONG", 244.0f, 344.0f, 2.0f, muted);
+            fnf_video_draw_number(gs_global, menu->song_selection + 1, 294.0f, 344.0f, 2, 2.0f, white);
+            fnf_video_draw_text(gs_global, "/", 318.0f, 344.0f, 2.0f, muted);
+            fnf_video_draw_number(gs_global, menu->song_count, 330.0f, 344.0f, 2, 2.0f, white);
+        }
+    } else if (menu->screen == FNF_MENU_STORY) {
+        fnf_video_draw_text(gs_global, "STORY MODE", 238.0f, 142.0f, 3.0f, selected);
+        if (menu->week_count == 0) {
+            fnf_video_draw_text(gs_global, "NO WEEKS FOUND", 206.0f, 224.0f, 2.0f, warning);
+            fnf_video_draw_text(gs_global, "BUILD WEEK CATALOG", 172.0f, 254.0f, 2.0f, muted);
+        } else {
+            const FnfMenuWeek *week = &menu->weeks[menu->week_selection];
+            fnf_video_draw_text(gs_global, week->name, 150.0f, 218.0f, 3.0f, white);
+            fnf_video_draw_text(gs_global, "SONGS", 260.0f, 278.0f, 2.0f, muted);
+            fnf_video_draw_number(gs_global, week->song_count, 326.0f, 278.0f, 2, 2.0f, white);
+        }
+    } else {
+        fnf_video_draw_text(gs_global, "OPTIONS", 254.0f, 150.0f, 3.0f, selected);
+        fnf_video_draw_text(gs_global, "OPTIONS NOT READY", 190.0f, 228.0f, 2.0f, warning);
+    }
+
+    fnf_video_draw_text(gs_global, "UP DOWN MOVE", 34.0f, 412.0f, 1.5f, muted);
+    fnf_video_draw_text(gs_global, "X SELECT", 260.0f, 412.0f, 1.5f, white);
+    fnf_video_draw_text(gs_global, "O BACK", 510.0f, 412.0f, 1.5f, muted);
+    gsKit_sync_flip(gs_global);
+    gsKit_queue_exec(gs_global);
+    gsKit_queue_reset(gs_global->Per_Queue);
+}
+
