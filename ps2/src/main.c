@@ -45,7 +45,7 @@ int main(int argc, char *argv[])
             uint64_t now_us = fnf_audio_get_time_us();
             uint8_t held_mask = pad_ready ? fnf_pad_get_held_lanes() : 0;
             fnf_game_update(now_us, lane_mask, held_mask);
-            fnf_video_draw_game(fnf_game_rhythm_state(), now_us, lane_mask);
+            fnf_video_draw_game(fnf_game_rhythm_state(), fnf_game_opponent_state(), now_us, lane_mask);
         } else {
             fnf_video_draw_boot_screen(lane_mask);
         }
