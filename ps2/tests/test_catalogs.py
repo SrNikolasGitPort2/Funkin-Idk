@@ -24,6 +24,7 @@ class CatalogTests(unittest.TestCase):
             root = Path(temp) / "songs"
             folder = root / "tutorial"
             folder.mkdir(parents=True)
+            (folder / "song.pcm").write_bytes(b"pcm")
             (folder / "song.json").write_text(json.dumps({
                 "id": "tutorial",
                 "name": "Tutorial",
