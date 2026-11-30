@@ -14,6 +14,7 @@
 
 int fnf_pad_init(void);
 uint16_t fnf_pad_poll(void);
+uint8_t fnf_pad_get_held_lanes(void);
 int fnf_pad_is_ready(void);
 
 #endif
