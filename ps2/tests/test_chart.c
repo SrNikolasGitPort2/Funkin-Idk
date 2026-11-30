@@ -17,6 +17,7 @@ typedef struct TEST_PACKED {
     unsigned int note_count;
     unsigned int tempo_count;
     unsigned int kind_count;
+    unsigned int event_count;
     unsigned int flags;
 } TestHeader;
 
@@ -35,6 +36,15 @@ typedef struct TEST_PACKED {
     unsigned short flags;
 } TestNote;
 
+typedef struct TEST_PACKED {
+    unsigned long long time_us;
+    unsigned char type;
+    unsigned char target;
+    unsigned short name_length;
+    float value1;
+    float value2;
+} TestEvent;
+
 int main(void)
 {
     FILE *file = tmpfile();
@@ -46,6 +56,7 @@ int main(void)
     };
     const unsigned char kind_length = 9;
     const char kind[] = "Hurt Note";
+    TestEvent event = {250000, 1, 1, 0, 12.0f, -4.0f};
     FnfChart chart;
 
     assert(file != NULL);
@@ -54,12 +65,18 @@ int main(void)
     assert(fwrite(notes, sizeof(notes), 1, file) == 1);
     assert(fwrite(&kind_length, sizeof(kind_length), 1, file) == 1);
     assert(fwrite(kind, 1, kind_length, file) == kind_length);
+    assert(fwrite(&event, sizeof(event), 1, file) == 1);
     rewind(file);
 
     assert(fnf_chart_load(file, &chart));
     assert(chart.note_count == 2);
     assert(chart.tempo_count == 1);
     assert(chart.kind_count == 1);
+    assert(chart.event_count == 1);
+    assert(chart.events[0].type == 1);
+    assert(chart.events[0].target == 1);
+    assert(chart.events[0].value1 == 12.0f);
+    assert(chart.events[0].value2 == -4.0f);
     assert(chart.notes[0].time_us == 500000);
     assert(chart.notes[0].sustain_us == 250000);
     assert(chart.notes[1].data == 3);
