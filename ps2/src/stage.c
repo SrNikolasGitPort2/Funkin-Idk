@@ -210,14 +210,18 @@ void fnf_stage_draw(GSGLOBAL *gs_global, const FnfStage *stage, float camera_x, 
         float y;
         float width;
         float height;
+        float zoom;
 
         if (prop->atlas == 255 || prop->atlas >= stage->atlas_count) continue;
 
+        zoom = stage->camera_zoom * event_zoom;
         x = (prop->position_x - camera_x * prop->scroll_x) * FNF_STAGE_WORLD_SCALE;
         y = (prop->position_y - camera_y * prop->scroll_y) * FNF_STAGE_WORLD_SCALE
             + FNF_STAGE_VERTICAL_OFFSET;
-        width = (float)prop->width * prop->scale_x * FNF_STAGE_WORLD_SCALE * stage->camera_zoom * event_zoom;
-        height = (float)prop->height * prop->scale_y * FNF_STAGE_WORLD_SCALE * stage->camera_zoom * event_zoom;
+        x = 320.0f + (x - 320.0f) * zoom;
+        y = 224.0f + (y - 224.0f) * zoom;
+        width = (float)prop->width * prop->scale_x * FNF_STAGE_WORLD_SCALE * zoom;
+        height = (float)prop->height * prop->scale_y * FNF_STAGE_WORLD_SCALE * zoom;
 
         fnf_texture_draw_region(
             gs_global,
