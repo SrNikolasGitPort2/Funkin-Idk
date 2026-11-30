@@ -230,7 +230,11 @@ int fnf_audio_resume(void)
     resume_path[sizeof(resume_path) - 1] = '\0';
     resume_time = audio_paused_time_us;
     audio_paused = 0;
-    return fnf_audio_play_async_from(resume_path, resume_time);
+    if (!fnf_audio_play_async_from(resume_path, resume_time)) {
+        audio_paused = 1;
+        return 0;
+    }
+    return 1;
 }
 
 int fnf_audio_is_paused(void)
