@@ -17,7 +17,7 @@ from convert_character import pack_frames
 STAGE_MAGIC = b"FNFPS2S\0"
 STAGE_HEADER = struct.Struct("<8sHHHHf")
 STAGE_POSITIONS = struct.Struct("<ffffff")
-STAGE_PROP = struct.Struct("<BBHHHHffffffhHB")
+STAGE_PROP = struct.Struct("<BBHHHHHffffffhHB")
 
 
 def as_pair(value, default=(0.0, 0.0)):
@@ -97,7 +97,7 @@ def write_binary_stage(output_dir: Path, manifest: dict) -> Path:
         payload.extend(STAGE_PROP.pack(
             len(prop_name),
             atlas_index if atlas_index < 255 else 255,
-            x, y, width, height,
+            x, y, width, height, 0,
             position[0], position[1],
             scale[0], scale[1],
             scroll[0], scroll[1],
