@@ -242,6 +242,13 @@ int fnf_audio_is_paused(void)
     return audio_paused;
 }
 
+int fnf_audio_set_volume(uint8_t volume)
+{
+    if (!audio_ready) return 0;
+    if (volume > 100) volume = 100;
+    return audsrv_set_volume(volume) == AUDSRV_ERR_NOERROR;
+}
+
 int fnf_audio_is_playing(void)
 {
     return audio_thread_running && !audio_paused;
