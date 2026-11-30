@@ -34,7 +34,7 @@ int main(void)
     assert(fnf_menu_update(&menu, FNF_PAD_CROSS, &launch));
     assert(strcmp(launch.chart_path, "mass:/FNF/songs/bopeebo/normal.fnfchart") == 0);
     assert(fnf_menu_song_finished(&menu, &launch));
-    assert(strcmp(launch.chart_path, "mass:/FNF/songs/tutorial/easy.fnfchart") == 0);
+    assert(strcmp(launch.chart_path, "mass:/FNF/songs/tutorial/normal.fnfchart") == 0);
     assert(!fnf_menu_song_finished(&menu, &launch));
     assert(menu.screen == FNF_MENU_STORY);
 
