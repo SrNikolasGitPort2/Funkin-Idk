@@ -26,11 +26,11 @@ class ConverterTests(unittest.TestCase):
             },
         }
         data = converter.convert(metadata, chart, "normal")
-        magic, version, header_size, note_count, tempo_count, kind_count, flags = converter.HEADER.unpack_from(data)
+        magic, version, header_size, note_count, tempo_count, kind_count, event_count, flags = converter.HEADER.unpack_from(data)
         self.assertEqual(magic, converter.MAGIC)
-        self.assertEqual(version, 1)
+        self.assertEqual(version, 2)
         self.assertEqual(header_size, converter.HEADER.size)
-        self.assertEqual((note_count, tempo_count, kind_count), (2, 2, 1))
+        self.assertEqual((note_count, tempo_count, kind_count, event_count), (2, 2, 1, 0))
         self.assertEqual(flags, 0)
 
         first_tempo = converter.TEMPO.unpack_from(data, header_size)
@@ -49,14 +49,41 @@ class ConverterTests(unittest.TestCase):
                 "normal",
             )
 
-    def test_marks_unported_events(self):
+    def test_converts_common_camera_and_character_events(self):
+        chart = {
+            "events": [
+                {"t": 0, "e": "FocusCamera", "v": {"char": 1, "x": 12, "y": -4}},
+                {"t": 100, "e": "ZoomCamera", "v": {"zoom": 1.3, "duration": 4}},
+                {"t": 200, "e": "PlayAnimation", "v": {"target": "dad", "anim": "cheer"}},
+                {"t": 300, "e": "UnimplementedEvent", "v": 1},
+            ],
+            "notes": {"normal": []},
+        }
         data = converter.convert(
             {"timeFormat": "ms", "timeChanges": [{"t": 0, "bpm": 100}]},
-            {"events": [{"t": 100, "e": "FocusCamera"}], "notes": {"normal": []}},
+            chart,
             "normal",
         )
-        flags = converter.HEADER.unpack_from(data)[-1]
-        self.assertTrue(flags & converter.FLAG_HAS_UNPORTED_EVENTS)
+        header = converter.HEADER.unpack_from(data)
+        self.assertEqual(header[6], 4)
+        self.assertTrue(header[7] & converter.FLAG_HAS_UNPORTED_EVENTS)
+
+        offset = converter.HEADER.size + converter.TEMPO.size
+        focus = converter.EVENT.unpack_from(data, offset)
+        self.assertEqual(focus[:4], (0, converter.EVENT_FOCUS_CAMERA, 1, 0))
+        self.assertEqual(focus[4:], (12.0, -4.0))
+
+        offset += converter.EVENT.size
+        zoom = converter.EVENT.unpack_from(data, offset)
+        self.assertEqual(zoom[1], converter.EVENT_ZOOM_CAMERA)
+        self.assertAlmostEqual(zoom[4], 1.3)
+        self.assertAlmostEqual(zoom[5], 4.0)
+
+        offset += converter.EVENT.size
+        animation = converter.EVENT.unpack_from(data, offset)
+        self.assertEqual(animation[1], converter.EVENT_PLAY_ANIMATION)
+        self.assertEqual(animation[2], 0)
+        self.assertEqual(data[offset + converter.EVENT.size:offset + converter.EVENT.size + animation[3]], b"cheer")
 
 
 if __name__ == "__main__":
