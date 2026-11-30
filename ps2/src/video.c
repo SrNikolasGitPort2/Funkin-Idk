@@ -183,6 +183,16 @@ GSGLOBAL *fnf_video_get_global(void)
     return gs_global;
 }
 
+static float fnf_video_zoom_x(float x, float zoom)
+{
+    return 320.0f + (x - 320.0f) * zoom;
+}
+
+static float fnf_video_zoom_y(float y, float zoom)
+{
+    return 224.0f + (y - 224.0f) * zoom;
+}
+
 void fnf_video_draw_game(
     const FnfRhythmState *player,
     const FnfRhythmState *opponent,
@@ -229,8 +239,8 @@ void fnf_video_draw_game(
         if (stage != 0 && stage->loaded) {
             fnf_character_draw(
                 gs_global, opponent_character,
-                (stage->dad_x - camera_x) * 0.5f,
-                (stage->dad_y - camera_y) * 0.5f + 44.0f,
+                fnf_video_zoom_x((stage->dad_x - camera_x) * 0.5f, stage->camera_zoom * camera_zoom),
+                fnf_video_zoom_y((stage->dad_y - camera_y) * 0.5f + 44.0f, stage->camera_zoom * camera_zoom),
                 0.5f * stage->camera_zoom * camera_zoom, 1,
                 GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0)
             );
