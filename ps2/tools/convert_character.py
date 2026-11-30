@@ -31,6 +31,9 @@ def write_binary_character(output_dir: Path, manifest: dict) -> Path:
     camera = manifest.get("cameraOffsets", [0, 0])
     flags = 1 if manifest.get("flipX", False) else 0
 
+    if len(name) >= 64 or len(atlases) > 8 or len(animations) > 32:
+        raise ValueError("character exceeds the PS2 binary manifest limits")
+
     payload = bytearray(CHAR_HEADER.pack(
         CHAR_MAGIC,
         1,
@@ -57,8 +60,8 @@ def write_binary_character(output_dir: Path, manifest: dict) -> Path:
         prefix = str(animation["prefix"]).encode("utf-8")
         anim_offsets = animation.get("offsets", [0, 0])
         frames = animation["frames"]
-        if len(anim_name) > 255:
-            raise ValueError("animation name is too long")
+        if len(anim_name) >= 64 or len(prefix) >= 128 or len(frames) > 128:
+            raise ValueError("animation exceeds the PS2 binary manifest limits")
         payload.extend(ANIMATION_HEADER.pack(
             len(anim_name),
             1 if animation.get("looped", False) else 0,
