@@ -178,12 +178,15 @@ int fnf_audio_play_async(const char *path)
 
 void fnf_audio_stop(void)
 {
+    ee_thread_status_t thread_status;
     if (!audio_ready) return;
     audio_stop_requested = 1;
     audsrv_stop_audio();
     if (audio_thread_id >= 0) {
-        /* The worker signals when it has stopped using its static stack. */
+        /* Wait for the worker to exit before reclaiming its static stack. */
         WaitSema(audio_done_sema);
+        while (ReferThreadStatus(audio_thread_id, &thread_status) >= 0 &&
+               thread_status.status != THS_DORMANT) { }
         DeleteThread(audio_thread_id);
         audio_thread_id = -1;
     }
