@@ -98,6 +98,16 @@ def convert_song(assets_root: Path, output_root: Path, song_id: str,
         target.write_bytes(payload)
         outputs.append(target)
 
+    song_info = {
+        "id": song_id,
+        "name": metadata.get("songName", song_id),
+        "difficulties": difficulties,
+        "audio": "song.pcm",
+    }
+    info_path = song_output / "song.json"
+    info_path.write_text(json.dumps(song_info, indent=2), encoding="utf-8")
+    outputs.append(info_path)
+
     if not charts_only:
         audio_dir = assets_root / "songs" / song_id
         tracks = discover_audio_files(audio_dir, include_vocals=not no_vocals)
