@@ -47,6 +47,7 @@ typedef struct {
     uint32_t result_combo;
     uint8_t result_accuracy;
     uint8_t result_health;
+    uint8_t volume;
     char asset_root[32];
     FnfMenuSong songs[FNF_MENU_MAX_SONGS];
     FnfMenuWeek weeks[FNF_MENU_MAX_WEEKS];
