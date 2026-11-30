@@ -37,7 +37,7 @@ The ELF is written to `ps2/build/funkin-ps2.elf`.
 Run portable gameplay-core tests:
 
 ```sh
-make -f ps2/Makefile.host test
+make -C ps2 -f Makefile.host test
 python3 -m unittest discover -s ps2/tests -p "test_*.py"
 ```
 
@@ -75,9 +75,9 @@ The output is raw 48 kHz, signed 16-bit, stereo PCM. It is streamed in 4 KiB chu
 
 ## Next milestones
 
-1. Verify the first ELF build and boot on PCSX2 and physical hardware.
-2. Add a native audio backend and audio-clock timing.
-3. Add a runtime loader for the converted chart format.
+1. Verify the current audio-enabled ELF build and boot on PCSX2 and physical hardware.
+2. Add a worker thread, mounted filesystem support and audio-clock synchronization.
+3. Connect the binary chart loader to the gameplay loop.
 4. Render falling notes, sustain notes and hit feedback.
 5. Convert original characters, stages, note skins and fonts.
 6. Build Freeplay, Story Mode, pause, results, options and save data.
