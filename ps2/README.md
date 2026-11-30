@@ -25,7 +25,7 @@ This is a separate native PS2 runtime. The original HaxeFlixel/Lime project and 
 
 **This is an early playable gameplay prototype, not a complete FNF port.** It can load a converted chart and PCM file when valid filesystem paths are supplied, render two four-lane strumlines, and judge player inputs against the audio clock.
 
-It does not yet include the original FNF sprite atlases, characters, stages, animations, camera effects, song events, custom note-kind behavior, menus, Story Mode, Freeplay, results, options or save data. The USB/fileXio modules and audio backend are implemented but still need validation on PCSX2 and a physical console.
+It can load optional converted player/opponent character atlases and play their animation timelines. It does not yet include original stage backgrounds/props, full character behavior and dance logic, camera effects, song events, custom note-kind behavior, menus, Story Mode, Freeplay, results, options or save data. The USB/fileXio modules and audio backend are implemented but still need validation on PCSX2 and a physical console.
 
 The chart converter currently accepts `timeFormat: "ms"`. It preserves note time, strumline data, sustain length, BPM changes and note-kind names. Song events are flagged in the binary chart but are not executed by the runtime. Custom note-kind parameters are not yet converted.
 
@@ -96,8 +96,10 @@ The current ELF expects:
 
 - `argv[1]`: converted chart path.
 - `argv[2]`: converted raw PCM path.
+- `argv[3]` (optional): player character package directory.
+- `argv[4]` (optional): opponent character package directory.
 
-Without both arguments it displays the diagnostic scene. The filesystem layer initializes fileXio and USB mass-storage support; the exact path syntax depends on the launcher and mounted device (for example, a `mass:` path on a USB setup).
+Without the first two arguments it displays the diagnostic scene. Character packages are loaded when the optional paths are supplied. The filesystem layer initializes fileXio and USB mass-storage support; the exact path syntax depends on the launcher and mounted device (for example, a `mass:` path on a USB setup).
 
 ## Convert original FNF assets
 
@@ -113,7 +115,7 @@ To pack one character's sprite frames into PS2-sized atlases and export its anim
 python3 ps2/tools/convert_character.py bf --input assets --output ps2/assets
 ```
 
-The character converter reads the upstream character definition, TexturePacker sprite map and animation timeline. It repacks individual frames into 512x512 textures and writes a `character.json` manifest. The native runtime still needs the character-manifest/animation player before these converted characters appear in-game.
+The character converter reads the upstream character definition, TexturePacker sprite map and animation timeline. It repacks individual frames into 512x512 textures and writes both `character.json` and the compact runtime `character.fnfchar` manifest. Pass the output character directory as `argv[3]` for the player and `argv[4]` for the opponent to load their sprite atlases and animation timelines.
 
 To export a stage definition and its static prop images:
 
