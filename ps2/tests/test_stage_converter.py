@@ -43,8 +43,14 @@ class StageConverterTests(unittest.TestCase):
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             self.assertEqual(manifest["name"], "Main Stage")
             self.assertEqual(manifest["props"][0]["position"], [-600, -200])
-            self.assertEqual(manifest["props"][0]["texture"], "prop_00.fnftex")
-            self.assertTrue((manifest_path.parent / "prop_00.fnftex").is_file())
+            self.assertEqual(manifest["props"][0]["texture"], "atlas_00.fnftex")
+            self.assertTrue((manifest_path.parent / "atlas_00.fnftex").is_file())
+            binary = (manifest_path.parent / "stage.fnfstage").read_bytes()
+            header = converter.STAGE_HEADER.unpack_from(binary)
+            self.assertEqual(header[0], converter.STAGE_MAGIC)
+            self.assertEqual(header[1], 1)
+            self.assertEqual(header[2], 1)
+            self.assertEqual(header[3], 1)
             self.assertEqual(manifest["unresolvedAssets"], [])
 
 
