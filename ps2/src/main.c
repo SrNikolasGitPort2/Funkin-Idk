@@ -1,15 +1,28 @@
 /*
  * Friday Night Funkin' — PlayStation 2 native runtime.
- * Pass a converted chart path and raw PCM path as argv[1] and argv[2].
- * Without both arguments, the ELF displays the four-lane hardware test scene.
+ * argv[1]=chart, argv[2]=mixed PCM, argv[3]=player character package,
+ * argv[4]=opponent character package.
  */
 #include <sifrpc.h>
 
 #include "audio.h"
+#include "character.h"
 #include "controller.h"
 #include "game.h"
 #include "filesystem.h"
 #include "video.h"
+
+static FnfCharacter player_character;
+static FnfCharacter opponent_character;
+
+static void play_idle_or_first(FnfCharacter *character)
+{
+    if (character == 0 || !character->loaded) return;
+    if (!fnf_character_play(character, "idle", 0) &&
+        character->animation_count > 0) {
+        (void)fnf_character_play(character, character->animations[0].name, 0);
+    }
+}
 
 int main(int argc, char *argv[])
 {
@@ -17,7 +30,7 @@ int main(int argc, char *argv[])
     int pad_ready;
     int audio_ready;
     int game_ready = 0;
-    (void)argv;
+    GSGLOBAL *gs;
 
     sceSifInitRpc(0);
 
@@ -27,8 +40,15 @@ int main(int argc, char *argv[])
     if (!fnf_video_init()) {
         for (;;) { }
     }
+    gs = fnf_video_get_global();
 
     if (argc >= 3 && filesystem_ready && audio_ready) {
+        if (argc >= 4 && fnf_character_load(gs, argv[3], &player_character)) {
+            play_idle_or_first(&player_character);
+        }
+        if (argc >= 5 && fnf_character_load(gs, argv[4], &opponent_character)) {
+            play_idle_or_first(&opponent_character);
+        }
         game_ready = fnf_game_start(argv[1], argv[2]);
     }
 
@@ -45,7 +65,16 @@ int main(int argc, char *argv[])
             uint64_t now_us = fnf_audio_get_time_us();
             uint8_t held_mask = pad_ready ? fnf_pad_get_held_lanes() : 0;
             fnf_game_update(now_us, lane_mask, held_mask);
-            fnf_video_draw_game(fnf_game_rhythm_state(), fnf_game_opponent_state(), now_us, lane_mask);
+            fnf_character_update(&player_character, now_us);
+            fnf_character_update(&opponent_character, now_us);
+            fnf_video_draw_game(
+                fnf_game_rhythm_state(),
+                fnf_game_opponent_state(),
+                &player_character,
+                &opponent_character,
+                now_us,
+                lane_mask
+            );
         } else {
             fnf_video_draw_boot_screen(lane_mask);
         }
