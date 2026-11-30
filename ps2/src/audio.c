@@ -1,0 +1,120 @@
+/*
+ * SPU2 streaming backend built on PS2SDK audsrv.
+ * The audio file is raw 48 kHz, signed 16-bit, stereo PCM.
+ */
+#include "audio.h"
+
+#include <audsrv.h>
+#include <loadfile.h>
+#include <sbv_patches.h>
+#include <stdio.h>
+#include <stdint.h>
+
+#define FNF_AUDIO_RATE 48000u
+#define FNF_AUDIO_CHANNELS 2u
+#define FNF_AUDIO_BYTES_PER_SAMPLE 2u
+#define FNF_AUDIO_BYTES_PER_SECOND (FNF_AUDIO_RATE * FNF_AUDIO_CHANNELS * FNF_AUDIO_BYTES_PER_SAMPLE)
+#define FNF_AUDIO_CHUNK_BYTES 4096
+
+extern unsigned char audsrv_irx[];
+extern unsigned int size_audsrv_irx;
+
+static int audio_ready;
+static uint64_t submitted_bytes;
+static unsigned char pcm_buffer[FNF_AUDIO_CHUNK_BYTES] __attribute__((aligned(64)));
+
+int fnf_audio_init(void)
+{
+    int module_result = 0;
+    int module_id;
+    struct audsrv_fmt_t format;
+
+    audio_ready = 0;
+    submitted_bytes = 0;
+
+    /* Enable loading an IOP module from an EE memory buffer. */
+    sbv_patch_enable_lmb();
+
+    module_id = SifLoadModule("rom0:LIBSD", 0, NULL);
+    if (module_id < 0) return 0;
+
+    module_id = SifExecModuleBuffer(
+        audsrv_irx,
+        size_audsrv_irx,
+        0,
+        NULL,
+        &module_result
+    );
+    if (module_id < 0 || module_result < 0) return 0;
+
+    if (audsrv_init() != AUDSRV_ERR_NOERROR) return 0;
+
+    format.freq = FNF_AUDIO_RATE;
+    format.bits = 16;
+    format.channels = FNF_AUDIO_CHANNELS;
+    if (audsrv_set_format(&format) != AUDSRV_ERR_NOERROR) return 0;
+    if (audsrv_set_volume(85) != AUDSRV_ERR_NOERROR) return 0;
+
+    audio_ready = 1;
+    return 1;
+}
+
+int fnf_audio_stream_pcm_file(const char *path)
+{
+    FILE *file;
+
+    if (!audio_ready || path == NULL) return 0;
+    file = fopen(path, "rb");
+    if (file == NULL) return 0;
+
+    for (;;) {
+        size_t bytes_read = fread(pcm_buffer, 1, sizeof(pcm_buffer), file);
+        int offset = 0;
+
+        if (bytes_read == 0) break;
+
+        while (offset < (int)bytes_read) {
+            int sent = audsrv_play_audio(
+                (const char *)pcm_buffer + offset,
+                (int)bytes_read - offset
+            );
+
+            if (sent < 0) {
+                fclose(file);
+                return 0;
+            }
+
+            if (sent == 0) {
+                int remaining = (int)bytes_read - offset;
+                if (audsrv_wait_audio(remaining) != AUDSRV_ERR_NOERROR) {
+                    fclose(file);
+                    return 0;
+                }
+            } else {
+                offset += sent;
+                submitted_bytes += (uint32_t)sent;
+            }
+        }
+    }
+
+    if (ferror(file)) {
+        fclose(file);
+        return 0;
+    }
+
+    fclose(file);
+    return 1;
+}
+
+uint64_t fnf_audio_get_time_us(void)
+{
+    int queued;
+
+    if (!audio_ready) return 0;
+    queued = audsrv_queued();
+    if (queued < 0) return 0;
+    if ((uint64_t)queued > submitted_bytes) return 0;
+
+    return ((submitted_bytes - (uint64_t)queued) * 1000000ull) /
+        (uint64_t)FNF_AUDIO_BYTES_PER_SECOND;
+}
