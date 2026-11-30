@@ -62,5 +62,6 @@ void fnf_menu_init_from_root(FnfMenuState *menu);
 void fnf_menu_set_results(FnfMenuState *menu, uint32_t score, uint32_t misses, uint32_t combo, uint32_t hits, uint16_t health);
 int fnf_menu_update(FnfMenuState *menu, uint16_t pressed_buttons, FnfMenuLaunch *launch);
 int fnf_menu_song_finished(FnfMenuState *menu, FnfMenuLaunch *launch);
+void fnf_menu_cancel_game(FnfMenuState *menu);
 
 #endif
