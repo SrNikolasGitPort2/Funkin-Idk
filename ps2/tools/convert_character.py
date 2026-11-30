@@ -17,7 +17,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from convert_texture import convert_image
 
-CHAR_MAGIC = b"FNFPS2H\\0"
+CHAR_MAGIC = b"FNFPS2H\0"
 CHAR_HEADER = struct.Struct("<8sHHHHhhhhHH")
 ANIMATION_HEADER = struct.Struct("<BBHhhH")
 FRAME_RECORD = struct.Struct("<HHHHHH")
