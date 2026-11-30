@@ -324,3 +324,14 @@ void fnf_menu_init_from_root(FnfMenuState *menu)
     }
     copy_field(menu->asset_root, sizeof(menu->asset_root), roots[0]);
 }
+
+void fnf_menu_cancel_game(FnfMenuState *menu)
+{
+    if (menu == 0) return;
+    if (menu->story_active) {
+        menu->story_active = 0;
+        menu->screen = FNF_MENU_STORY;
+    } else {
+        menu->screen = FNF_MENU_FREEPLAY;
+    }
+}
