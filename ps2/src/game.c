@@ -191,3 +191,8 @@ int fnf_game_is_ready(void)
 {
     return game_ready;
 }
+
+int fnf_game_is_complete(void)
+{
+    return game_ready && game_rhythm.judged_count >= game_rhythm.note_count;
+}
