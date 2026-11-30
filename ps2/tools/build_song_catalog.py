@@ -14,7 +14,8 @@ def build_catalog(songs_root: Path) -> Path:
         song_id = str(info.get("id", info_path.parent.name)).replace("|", " ")
         name = str(info.get("name", song_id)).replace("|", " ")
         difficulties = [str(value) for value in info.get("difficulties", [])]
-        if not difficulties:
+        audio_file = info_path.parent / str(info.get("audio", "song.pcm"))
+        if not difficulties or not audio_file.is_file():
             continue
         entries.append((song_id, name, difficulties))
 
