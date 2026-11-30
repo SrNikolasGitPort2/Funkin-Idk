@@ -4,6 +4,7 @@
  */
 #include <sifrpc.h>
 
+#include "audio.h"
 #include "controller.h"
 #include "rhythm.h"
 #include "video.h"
@@ -20,6 +21,7 @@ int main(int argc, char *argv[])
     sceSifInitRpc(0);
 
     pad_ready = fnf_pad_init();
+    (void)fnf_audio_init();
     if (!fnf_video_init()) {
         for (;;) { }
     }
