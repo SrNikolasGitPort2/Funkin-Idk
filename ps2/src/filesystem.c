@@ -5,7 +5,9 @@
  */
 #include "filesystem.h"
 
+#ifndef NEWLIB_PORT_AWARE
 #define NEWLIB_PORT_AWARE
+#endif
 #include <fileXio_rpc.h>
 #include <loadfile.h>
 #include <sbv_patches.h>
