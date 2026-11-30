@@ -217,7 +217,7 @@ void fnf_stage_draw(GSGLOBAL *gs_global, const FnfStage *stage, float camera_x, 
         y = (prop->position_y - camera_y * prop->scroll_y) * FNF_STAGE_WORLD_SCALE
             + FNF_STAGE_VERTICAL_OFFSET;
         width = (float)prop->width * prop->scale_x * FNF_STAGE_WORLD_SCALE * stage->camera_zoom * event_zoom;
-        height = (float)prop->height * prop->scale_y * FNF_STAGE_WORLD_SCALE * stage->camera_zoom;
+        height = (float)prop->height * prop->scale_y * FNF_STAGE_WORLD_SCALE * stage->camera_zoom * event_zoom;
 
         fnf_texture_draw_region(
             gs_global,
