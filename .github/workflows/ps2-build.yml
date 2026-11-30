@@ -1,0 +1,39 @@
+name: PS2 Port Build
+
+on:
+  push:
+    branches:
+      - ps2-port-foundation
+    paths:
+      - "ps2/**"
+      - ".github/workflows/ps2-build.yml"
+  pull_request:
+    paths:
+      - "ps2/**"
+      - ".github/workflows/ps2-build.yml"
+  workflow_dispatch:
+
+jobs:
+  rhythm-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Run portable gameplay-core tests
+        run: make -f ps2/Makefile.host test
+
+  ps2-elf:
+    runs-on: ubuntu-latest
+    container:
+      image: ps2dev/ps2dev:latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build PS2 ELF
+        run: make -C ps2
+      - name: Upload ELF
+        uses: actions/upload-artifact@v4
+        with:
+          name: funkin-ps2-elf
+          path: ps2/build/funkin-ps2.elf
+          if-no-files-found: error
