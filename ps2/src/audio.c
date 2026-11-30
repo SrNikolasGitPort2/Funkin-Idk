@@ -23,6 +23,7 @@ extern unsigned char _binary_build_audsrv_irx_end[];
 
 static int audio_ready;
 static volatile int audio_thread_running;
+static volatile int audio_stop_requested;
 static int audio_thread_id = -1;
 static int audio_stream_result;
 static char audio_path[256];
@@ -38,6 +39,8 @@ int fnf_audio_init(void)
     struct audsrv_fmt_t format;
 
     audio_ready = 0;
+    audio_stop_requested = 0;
+    audio_thread_running = 0;
     submitted_bytes = 0;
 
     /* Enable loading an IOP module from an EE memory buffer. */
@@ -82,12 +85,14 @@ int fnf_audio_stream_pcm_file(const char *path)
     if (file == NULL) return 0;
 
     for (;;) {
-        size_t bytes_read = fread(pcm_buffer, 1, sizeof(pcm_buffer), file);
+        size_t bytes_read;
+        if (audio_stop_requested) break;
+        bytes_read = fread(pcm_buffer, 1, sizeof(pcm_buffer), file);
         int offset = 0;
 
         if (bytes_read == 0) break;
 
-        while (offset < (int)bytes_read) {
+        while (offset < (int)bytes_read && !audio_stop_requested) {
             int sent = audsrv_play_audio(
                 (const char *)pcm_buffer + offset,
                 (int)bytes_read - offset
@@ -117,7 +122,7 @@ int fnf_audio_stream_pcm_file(const char *path)
     }
 
     fclose(file);
-    return 1;
+    return audio_stop_requested ? 0 : 1;
 }
 
 static void fnf_audio_worker(void *arg)
@@ -125,6 +130,7 @@ static void fnf_audio_worker(void *arg)
     (void)arg;
     audio_stream_result = fnf_audio_stream_pcm_file(audio_path);
     audio_thread_running = 0;
+    audio_thread_id = -1;
     ExitDeleteThread();
 }
 
@@ -132,7 +138,10 @@ int fnf_audio_play_async(const char *path)
 {
     size_t length;
 
-    if (!audio_ready || path == NULL || audio_thread_running) return 0;
+    if (!audio_ready || path == NULL) return 0;
+    if (audio_thread_running) fnf_audio_stop();
+    else audsrv_stop_audio();
+    audio_stop_requested = 0;
     length = strlen(path);
     if (length == 0 || length >= sizeof(audio_path)) return 0;
 
@@ -156,6 +165,17 @@ int fnf_audio_play_async(const char *path)
         return 0;
     }
     return 1;
+}
+
+void fnf_audio_stop(void)
+{
+    if (!audio_ready) return;
+    audio_stop_requested = 1;
+    audsrv_stop_audio();
+    while (audio_thread_running) DelayThread(1000);
+    audio_thread_id = -1;
+    submitted_bytes = 0;
+    audio_stop_requested = 0;
 }
 
 int fnf_audio_is_playing(void)
