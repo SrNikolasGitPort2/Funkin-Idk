@@ -37,12 +37,13 @@ class StageConverterTests(unittest.TestCase):
                     "zIndex": 10,
                 }],
             }), encoding="utf-8")
-            Image.new("RGBA", (8, 8), (0, 0, 255, 255)).save(image_dir / "stageback.png")
+            Image.new("RGBA", (1024, 512), (0, 0, 255, 255)).save(image_dir / "stageback.png")
 
             manifest_path = converter.convert_stage(root, output, "mainStage")
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             self.assertEqual(manifest["name"], "Main Stage")
             self.assertEqual(manifest["props"][0]["position"], [-600, -200])
+            self.assertAlmostEqual(manifest["props"][0]["scale"][0], 1024 / 508, places=4)
             self.assertEqual(manifest["props"][0]["texture"], "atlas_00.fnftex")
             self.assertTrue((manifest_path.parent / "atlas_00.fnftex").is_file())
             binary = (manifest_path.parent / "stage.fnfstage").read_bytes()
