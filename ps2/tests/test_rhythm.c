@@ -9,6 +9,7 @@ int main(void)
 
     fnf_rhythm_init(&state);
     assert(state.note_count == 0);
+    assert(state.health == 500);
     assert(fnf_rhythm_add_note(&state, 1000000, 0));
     assert(fnf_rhythm_add_note(&state, 2000000, 1));
     assert(!fnf_rhythm_add_note(&state, 3000000, 4));
@@ -18,6 +19,7 @@ int main(void)
     assert(state.score == 350);
     assert(state.combo == 1);
     assert(state.perfects == 1);
+    assert(state.health == 510);
 
     /* A second press cannot score the same note twice. */
     assert(fnf_rhythm_judge(&state, 0, 1020000) == 0);
@@ -25,11 +27,13 @@ int main(void)
     /* A note outside the good window but inside the bad window is a hit. */
     assert(fnf_rhythm_judge(&state, 1, 2110000) == 1);
     assert(state.score == 400);
+    assert(state.health == 512);
 
     assert(fnf_rhythm_add_note(&state, 3000000, 2));
     fnf_rhythm_update(&state, 3135001, 0);
     assert(state.misses == 1);
     assert(state.combo == 0);
+    assert(state.health == 412);
 
     /* Hold note completes only when the player keeps the lane held to its tail. */
     assert(fnf_rhythm_add_note_ex(&state, 4000000, 2, 500000));
@@ -39,6 +43,7 @@ int main(void)
     fnf_rhythm_update(&state, 4500001, (1u << 2));
     assert(state.holds_completed == 1);
     assert(state.score == 700);
+    assert(state.health == 420);
 
     /* Releasing a hold early breaks combo and counts a miss. */
     assert(fnf_rhythm_add_note_ex(&state, 5000000, 3, 500000));
@@ -46,6 +51,7 @@ int main(void)
     fnf_rhythm_update(&state, 5100000, 0);
     assert(state.misses == 2);
     assert(state.combo == 0);
+    assert(state.health == 320);
 
     /* Opponent notes auto-complete on their chart time without player misses. */
     assert(fnf_rhythm_add_note_ex(&state, 6000000, 1, 500000));
