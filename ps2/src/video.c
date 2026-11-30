@@ -6,6 +6,7 @@
 
 #include <gsKit.h>
 #include <dmaKit.h>
+#include <string.h>
 
 static GSGLOBAL *gs_global;
 
@@ -181,6 +182,14 @@ static void fnf_video_draw_text(GSGLOBAL *gs, const char *value, float x, float 
         }
         x += scale * 4.0f;
     }
+}
+
+static void fnf_video_draw_centered_text(GSGLOBAL *gs, const char *value, float y, float scale, u64 color)
+{
+    float width;
+    if (value == 0) return;
+    width = (float)strlen(value) * scale * 4.0f;
+    fnf_video_draw_text(gs, value, (640.0f - width) * 0.5f, y, scale, color);
 }
 
 static void fnf_video_draw_strumline(
@@ -365,8 +374,8 @@ void fnf_video_draw_menu(const FnfMenuState *menu)
     if (gs_global == 0 || menu == 0) return;
 
     gsKit_clear(gs_global, black);
-    fnf_video_draw_text(gs_global, "FRIDAY NIGHT FUNKIN", 132.0f, 54.0f, 3.0f, white);
-    fnf_video_draw_text(gs_global, "PLAYSTATION 2", 226.0f, 82.0f, 2.0f, selected);
+    fnf_video_draw_centered_text(gs_global, "FRIDAY NIGHT FUNKIN", 54.0f, 3.0f, white);
+    fnf_video_draw_centered_text(gs_global, "PLAYSTATION 2", 82.0f, 2.0f, selected);
 
     if (menu->screen == FNF_MENU_MAIN) {
         fnf_video_draw_text(gs_global, "FREEPLAY", 250.0f, 176.0f, 3.0f,
@@ -376,38 +385,38 @@ void fnf_video_draw_menu(const FnfMenuState *menu)
         fnf_video_draw_text(gs_global, "OPTIONS", 254.0f, 272.0f, 3.0f,
                             menu->main_selection == 2 ? selected : white);
     } else if (menu->screen == FNF_MENU_FREEPLAY) {
-        fnf_video_draw_text(gs_global, "FREEPLAY", 250.0f, 142.0f, 3.0f, selected);
+        fnf_video_draw_centered_text(gs_global, "FREEPLAY", 142.0f, 3.0f, selected);
         if (menu->song_count == 0) {
-            fnf_video_draw_text(gs_global, "NO SONGS FOUND", 208.0f, 224.0f, 2.0f, warning);
-            fnf_video_draw_text(gs_global, "BUILD SONG CATALOG", 176.0f, 254.0f, 2.0f, muted);
+            fnf_video_draw_centered_text(gs_global, "NO SONGS FOUND", 224.0f, 2.0f, warning);
+            fnf_video_draw_centered_text(gs_global, "BUILD SONG CATALOG", 254.0f, 2.0f, muted);
         } else {
             const FnfMenuSong *song = &menu->songs[menu->song_selection];
-            fnf_video_draw_text(gs_global, song->name, 160.0f, 214.0f, 3.0f, white);
-            fnf_video_draw_text(gs_global, "DIFFICULTY", 210.0f, 274.0f, 2.0f, muted);
+            fnf_video_draw_centered_text(gs_global, song->name, 214.0f, 3.0f, white);
+            fnf_video_draw_centered_text(gs_global, "DIFFICULTY", 274.0f, 2.0f, muted);
             if (song->difficulty_count > 0) {
                 fnf_video_draw_text(gs_global,
                     song->difficulties[menu->difficulty_selection],
-                    270.0f, 304.0f, 2.0f, selected);
+                    0.0f, 304.0f, 2.0f, selected);
             }
-            fnf_video_draw_text(gs_global, "SONG", 244.0f, 344.0f, 2.0f, muted);
+            fnf_video_draw_centered_text(gs_global, "SONG", 344.0f, 2.0f, muted);
             fnf_video_draw_number(gs_global, menu->song_selection + 1, 294.0f, 344.0f, 2, 2.0f, white);
             fnf_video_draw_text(gs_global, "/", 318.0f, 344.0f, 2.0f, muted);
             fnf_video_draw_number(gs_global, menu->song_count, 330.0f, 344.0f, 2, 2.0f, white);
         }
     } else if (menu->screen == FNF_MENU_STORY) {
-        fnf_video_draw_text(gs_global, "STORY MODE", 238.0f, 142.0f, 3.0f, selected);
+        fnf_video_draw_centered_text(gs_global, "STORY MODE", 142.0f, 3.0f, selected);
         if (menu->week_count == 0) {
-            fnf_video_draw_text(gs_global, "NO WEEKS FOUND", 206.0f, 224.0f, 2.0f, warning);
-            fnf_video_draw_text(gs_global, "BUILD WEEK CATALOG", 172.0f, 254.0f, 2.0f, muted);
+            fnf_video_draw_centered_text(gs_global, "NO WEEKS FOUND", 224.0f, 2.0f, warning);
+            fnf_video_draw_centered_text(gs_global, "BUILD WEEK CATALOG", 254.0f, 2.0f, muted);
         } else {
             const FnfMenuWeek *week = &menu->weeks[menu->week_selection];
-            fnf_video_draw_text(gs_global, week->name, 150.0f, 218.0f, 3.0f, white);
-            fnf_video_draw_text(gs_global, "SONGS", 260.0f, 278.0f, 2.0f, muted);
+            fnf_video_draw_centered_text(gs_global, week->name, 218.0f, 3.0f, white);
+            fnf_video_draw_centered_text(gs_global, "SONGS", 278.0f, 2.0f, muted);
             fnf_video_draw_number(gs_global, week->song_count, 326.0f, 278.0f, 2, 2.0f, white);
         }
     } else {
-        fnf_video_draw_text(gs_global, "OPTIONS", 254.0f, 150.0f, 3.0f, selected);
-        fnf_video_draw_text(gs_global, "OPTIONS NOT READY", 190.0f, 228.0f, 2.0f, warning);
+        fnf_video_draw_centered_text(gs_global, "OPTIONS", 150.0f, 3.0f, selected);
+        fnf_video_draw_centered_text(gs_global, "OPTIONS NOT READY", 228.0f, 2.0f, warning);
     }
 
     fnf_video_draw_text(gs_global, "UP DOWN MOVE", 34.0f, 412.0f, 1.5f, muted);
