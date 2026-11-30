@@ -1,0 +1,57 @@
+#ifndef FNF_PS2_MENU_H
+#define FNF_PS2_MENU_H
+
+#include <stdint.h>
+
+#define FNF_MENU_MAX_SONGS 64
+#define FNF_MENU_MAX_WEEKS 32
+#define FNF_MENU_MAX_DIFFICULTIES 4
+#define FNF_MENU_MAX_WEEK_SONGS 8
+
+#define FNF_MENU_MAIN 0
+#define FNF_MENU_FREEPLAY 1
+#define FNF_MENU_STORY 2
+#define FNF_MENU_OPTIONS 3
+
+#define FNF_MENU_MODE_FREEPLAY 0
+#define FNF_MENU_MODE_STORY 1
+
+typedef struct {
+    char id[48];
+    char name[64];
+    char difficulties[FNF_MENU_MAX_DIFFICULTIES][16];
+    uint8_t difficulty_count;
+} FnfMenuSong;
+
+typedef struct {
+    char id[32];
+    char name[64];
+    char songs[FNF_MENU_MAX_WEEK_SONGS][48];
+    uint8_t song_count;
+} FnfMenuWeek;
+
+typedef struct {
+    uint8_t screen;
+    uint8_t main_selection;
+    uint8_t difficulty_selection;
+    uint8_t week_selection;
+    uint8_t story_song_index;
+    uint8_t current_mode;
+    uint8_t story_active;
+    uint16_t song_selection;
+    uint16_t song_count;
+    uint16_t week_count;
+    FnfMenuSong songs[FNF_MENU_MAX_SONGS];
+    FnfMenuWeek weeks[FNF_MENU_MAX_WEEKS];
+} FnfMenuState;
+
+typedef struct {
+    char chart_path[128];
+    char audio_path[128];
+} FnfMenuLaunch;
+
+void fnf_menu_init(FnfMenuState *menu, const char *song_catalog, const char *week_catalog);
+int fnf_menu_update(FnfMenuState *menu, uint16_t pressed_buttons, FnfMenuLaunch *launch);
+int fnf_menu_song_finished(FnfMenuState *menu, FnfMenuLaunch *launch);
+
+#endif
