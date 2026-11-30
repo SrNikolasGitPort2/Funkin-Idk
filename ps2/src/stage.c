@@ -170,7 +170,14 @@ int fnf_stage_load(GSGLOBAL *gs_global, const char *directory, FnfStage *stage)
     return 1;
 }
 
-void fnf_stage_get_camera(const FnfStage *stage, float *camera_x, float *camera_y)
+void fnf_stage_get_camera(
+    const FnfStage *stage,
+    uint8_t focus,
+    float offset_x,
+    float offset_y,
+    float *camera_x,
+    float *camera_y
+)
 {
     if (camera_x == NULL || camera_y == NULL) return;
     if (stage == NULL || !stage->loaded) {
@@ -179,11 +186,19 @@ void fnf_stage_get_camera(const FnfStage *stage, float *camera_x, float *camera_
         return;
     }
 
-    *camera_x = stage->dad_x - 640.0f;
-    *camera_y = stage->dad_y - 360.0f;
+    if (focus == 1) {
+        *camera_x = stage->bf_x - 640.0f + offset_x;
+        *camera_y = stage->bf_y - 360.0f + offset_y;
+    } else if (focus == 2) {
+        *camera_x = stage->gf_x - 640.0f + offset_x;
+        *camera_y = stage->gf_y - 360.0f + offset_y;
+    } else {
+        *camera_x = stage->dad_x - 640.0f + offset_x;
+        *camera_y = stage->dad_y - 360.0f + offset_y;
+    }
 }
 
-void fnf_stage_draw(GSGLOBAL *gs_global, const FnfStage *stage, float camera_x, float camera_y)
+void fnf_stage_draw(GSGLOBAL *gs_global, const FnfStage *stage, float camera_x, float camera_y, float event_zoom)
 {
     uint16_t i;
 
@@ -201,7 +216,7 @@ void fnf_stage_draw(GSGLOBAL *gs_global, const FnfStage *stage, float camera_x, 
         x = (prop->position_x - camera_x * prop->scroll_x) * FNF_STAGE_WORLD_SCALE;
         y = (prop->position_y - camera_y * prop->scroll_y) * FNF_STAGE_WORLD_SCALE
             + FNF_STAGE_VERTICAL_OFFSET;
-        width = (float)prop->width * prop->scale_x * FNF_STAGE_WORLD_SCALE * stage->camera_zoom;
+        width = (float)prop->width * prop->scale_x * FNF_STAGE_WORLD_SCALE * stage->camera_zoom * event_zoom;
         height = (float)prop->height * prop->scale_y * FNF_STAGE_WORLD_SCALE * stage->camera_zoom;
 
         fnf_texture_draw_region(
