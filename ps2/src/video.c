@@ -37,7 +37,6 @@ int fnf_video_init(void)
 void fnf_video_draw_boot_screen(uint8_t active_lane_mask)
 {
     static const u64 black = GS_SETREG_RGBAQ(4, 4, 8, 0x80, 0);
-    static const u64 panel = GS_SETREG_RGBAQ(24, 24, 36, 0x80, 0);
     static const u64 lane_a = GS_SETREG_RGBAQ(36, 40, 58, 0x80, 0);
     static const u64 lane_b = GS_SETREG_RGBAQ(27, 30, 46, 0x80, 0);
     static const u64 receptor = GS_SETREG_RGBAQ(230, 230, 245, 0x80, 0);
@@ -188,6 +187,7 @@ void fnf_video_draw_game(
     const FnfRhythmState *opponent,
     const FnfCharacter *player_character,
     const FnfCharacter *opponent_character,
+    const FnfStage *stage,
     uint64_t now_us,
     uint8_t active_lane_mask
 )
@@ -208,21 +208,46 @@ void fnf_video_draw_game(
     const float gap = 4.0f;
     const float opponent_left = 124.0f;
     const float player_left = 324.0f;
+    float camera_x = 0.0f;
+    float camera_y = 0.0f;
 
     if (gs_global == 0) return;
 
     gsKit_clear(gs_global, black);
 
-    gsKit_prim_sprite(gs_global, 104.0f, 28.0f, 536.0f, 440.0f, 1, panel);
-
-    /* Character sprites are drawn behind the opaque lane columns. */
-    if (opponent_character != 0) {
-        fnf_character_draw(gs_global, opponent_character, 2.0f, 250.0f, 0.30f, 0,
-                           GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0));
+    if (stage != 0 && stage->loaded) {
+        fnf_stage_get_camera(stage, &camera_x, &camera_y);
+        fnf_stage_draw(gs_global, stage, camera_x, camera_y);
     }
-    if (player_character != 0) {
-        fnf_character_draw(gs_global, player_character, 536.0f, 250.0f, 0.30f, 0,
-                           GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0));
+
+    /* Character sprites are placed in stage world coordinates when available. */
+    if (opponent_character != 0 && opponent_character->loaded) {
+        if (stage != 0 && stage->loaded) {
+            fnf_character_draw(
+                gs_global, opponent_character,
+                (stage->dad_x - camera_x) * 0.5f,
+                (stage->dad_y - camera_y) * 0.5f + 44.0f,
+                0.5f * stage->camera_zoom, 1,
+                GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0)
+            );
+        } else {
+            fnf_character_draw(gs_global, opponent_character, 2.0f, 250.0f, 0.30f, 1,
+                               GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0));
+        }
+    }
+    if (player_character != 0 && player_character->loaded) {
+        if (stage != 0 && stage->loaded) {
+            fnf_character_draw(
+                gs_global, player_character,
+                (stage->bf_x - camera_x) * 0.5f,
+                (stage->bf_y - camera_y) * 0.5f + 44.0f,
+                0.5f * stage->camera_zoom, 1,
+                GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0)
+            );
+        } else {
+            fnf_character_draw(gs_global, player_character, 536.0f, 250.0f, 0.30f, 1,
+                               GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0));
+        }
     }
 
     if (player != 0) {
