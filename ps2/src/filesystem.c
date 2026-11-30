@@ -11,13 +11,13 @@
 #include <sbv_patches.h>
 #include <stdint.h>
 
-extern unsigned char _binary_build_iomanX_irx_start[];
+extern unsigned char _binary_build_iomanX_irx_start[] __attribute__((aligned(64)));
 extern unsigned char _binary_build_iomanX_irx_end[];
-extern unsigned char _binary_build_fileXio_irx_start[];
+extern unsigned char _binary_build_fileXio_irx_start[] __attribute__((aligned(64)));
 extern unsigned char _binary_build_fileXio_irx_end[];
-extern unsigned char _binary_build_usbd_irx_start[];
+extern unsigned char _binary_build_usbd_irx_start[] __attribute__((aligned(64)));
 extern unsigned char _binary_build_usbd_irx_end[];
-extern unsigned char _binary_build_usbhdfsd_irx_start[];
+extern unsigned char _binary_build_usbhdfsd_irx_start[] __attribute__((aligned(64)));
 extern unsigned char _binary_build_usbhdfsd_irx_end[];
 
 static int load_module_if_missing(
