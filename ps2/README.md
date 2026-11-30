@@ -25,7 +25,7 @@ This is a separate native PS2 runtime. The original HaxeFlixel/Lime project and 
 
 **This is an early playable gameplay prototype, not a complete FNF port.** It can load a converted chart and PCM file when valid filesystem paths are supplied, render two four-lane strumlines, and judge player inputs against the audio clock.
 
-It can load optional converted player/opponent character atlases, play basic animation timelines, and draw static stage props from a converted stage package. Animated stage props, full character dance logic, camera effects, song events, custom note-kind behavior, menus, Story Mode, Freeplay, results, options and save data remain incomplete. The USB/fileXio modules and audio backend are implemented but still need validation on PCSX2 and a physical console.
+It can load optional converted player/opponent character atlases, play basic animation timelines, and draw static stage props from a converted stage package. Animated stage props, full character dance logic, less common camera effects/events, custom note-kind behavior, menus, Story Mode, Freeplay, results, options and save data remain incomplete. The runtime executes FocusCamera, ZoomCamera, PlayAnimation and Hey! events; unknown event types are retained and flagged. The USB/fileXio modules and audio backend are implemented but still need validation on PCSX2 and a physical console.
 
 The chart converter currently accepts `timeFormat: "ms"`. It preserves note time, strumline data, sustain length, BPM changes and note-kind names. Song events are flagged in the binary chart but are not executed by the runtime. Custom note-kind parameters are not yet converted.
 
@@ -57,7 +57,7 @@ python3 ps2/tools/convert_chart.py \
   --output ps2/assets/song.fnfchart
 ```
 
-The C runtime loader reads the generated chart into bounded memory. The current gameplay pass handles the player and opponent strumlines, sustain duration, and note timing. Song events and custom note-kind behavior are not executed yet.
+The C runtime loader reads the generated chart into bounded memory. The current gameplay pass handles the player and opponent strumlines, sustain duration, and note timing. The converter serializes common camera/character events (FocusCamera, ZoomCamera, PlayAnimation and Hey!) for the runtime. Unknown events are retained and flagged; custom note-kind parameters and behaviors are not implemented.
 
 ## Convert a complete song package
 
