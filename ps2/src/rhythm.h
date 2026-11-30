@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-#define FNF_PS2_MAX_NOTES 256
+#define FNF_PS2_MAX_NOTES 8192
 #define FNF_PS2_LANES 4
 
 #define FNF_PS2_PERFECT_WINDOW_US 45000
