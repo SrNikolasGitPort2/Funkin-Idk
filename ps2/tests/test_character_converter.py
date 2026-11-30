@@ -1,0 +1,52 @@
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+MODULE_PATH = Path(__file__).parents[1] / "tools" / "convert_character.py"
+SPEC = importlib.util.spec_from_file_location("convert_character", MODULE_PATH)
+converter = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(converter)
+
+
+class CharacterConverterTests(unittest.TestCase):
+    def test_packs_frames_and_exports_animation_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "assets"
+            output = Path(temp) / "out"
+            character_dir = root / "preload" / "data" / "characters"
+            sprite_dir = root / "shared" / "images" / "characters" / "test"
+            character_dir.mkdir(parents=True)
+            sprite_dir.mkdir(parents=True)
+
+            (character_dir / "test.json").write_text(json.dumps({
+                "name": "Test",
+                "assetPath": "shared:characters/test",
+                "animations": [{"name": "idle", "prefix": "Idle"}],
+            }), encoding="utf-8")
+            (sprite_dir / "Animation.json").write_text(json.dumps({
+                "AN": {"TL": {"L": [{"FR": [{"N": "Idle", "I": 0, "DU": 2}]}]}}
+            }), encoding="utf-8")
+            (sprite_dir / "spritemap1.json").write_text(json.dumps({
+                "ATLAS": {"SPRITES": [
+                    {"SPRITE": {"name": "0", "x": 0, "y": 0, "w": 2, "h": 2}},
+                    {"SPRITE": {"name": "1", "x": 2, "y": 0, "w": 2, "h": 2}},
+                ]}
+            }), encoding="utf-8")
+            Image.new("RGBA", (4, 2), (255, 0, 0, 255)).save(sprite_dir / "spritemap1.png")
+
+            manifest_path = converter.convert_character(root, output, "test")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(manifest["name"], "Test")
+            self.assertEqual(len(manifest["atlases"]), 1)
+            self.assertEqual(manifest["animations"][0]["name"], "idle")
+            self.assertEqual(len(manifest["animations"][0]["frames"]), 2)
+            self.assertTrue((manifest_path.parent / manifest["atlases"][0]).is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()
