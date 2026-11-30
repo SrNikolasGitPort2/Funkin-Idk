@@ -1,0 +1,14 @@
+CC ?= cc
+CFLAGS ?= -std=c99 -O2 -Wall -Wextra -Werror
+
+.PHONY: test clean
+
+test: build/test_rhythm
+	./build/test_rhythm
+
+build/test_rhythm: tests/test_rhythm.c src/rhythm.c src/rhythm.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) tests/test_rhythm.c src/rhythm.c -o $@
+
+clean:
+	rm -rf build
