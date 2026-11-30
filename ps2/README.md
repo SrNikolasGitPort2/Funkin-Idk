@@ -105,6 +105,14 @@ python3 ps2/tools/convert_character.py bf --input assets --output ps2/assets
 
 The character converter reads the upstream character definition, TexturePacker sprite map and animation timeline. It repacks individual frames into 512x512 textures and writes a `character.json` manifest. The native runtime still needs the character-manifest/animation player before these converted characters appear in-game.
 
+To export a stage definition and its static prop images:
+
+```sh
+python3 ps2/tools/convert_stage.py mainStage --input assets --output ps2/assets
+```
+
+The stage manifest preserves prop positions, scales, scroll factors, z-order and character placement. Animated stage props still need runtime animation integration.
+
 ## Performance direction
 
 - Keep song loading bounded; never load the full song library into RAM.
