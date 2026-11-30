@@ -91,7 +91,8 @@ A 60 FPS target is a performance objective, not a claim of achieved performance.
 - [ ] Main menu and navigation.
 - [ ] Story Mode and Freeplay.
 - [x] Optional character atlas loading and basic animation playback.
-- [ ] Stage backgrounds/props, camera behavior and note skins.
+- [x] Static stage prop atlas loading and basic stage camera transform.
+- [ ] Animated stage props, scripted camera events and note skins.
 - [ ] Results, options and save data.
 
 ### P4 — Compatibility and optimization
