@@ -61,6 +61,7 @@ int main(int argc, char *argv[])
     int game_ready = 0;
     int game_paused = 0;
     int menu_ready = 0;
+    int applied_volume = -1;
     GSGLOBAL *gs;
 
     sceSifInitRpc(0);
@@ -166,6 +167,9 @@ int main(int argc, char *argv[])
                     game_ready = fnf_game_start(menu_launch.chart_path, menu_launch.audio_path);
                     game_paused = 0;
                 }
+            }
+            if (audio_ready && applied_volume != game_menu.volume) {
+                if (fnf_audio_set_volume(game_menu.volume)) applied_volume = game_menu.volume;
             }
             fnf_video_draw_menu(&game_menu);
         } else {
