@@ -43,7 +43,7 @@ typedef struct {
 } FnfStage;
 
 int fnf_stage_load(GSGLOBAL *gs_global, const char *directory, FnfStage *stage);
-void fnf_stage_get_camera(const FnfStage *stage, float *camera_x, float *camera_y);
-void fnf_stage_draw(GSGLOBAL *gs_global, const FnfStage *stage, float camera_x, float camera_y);
+void fnf_stage_get_camera(const FnfStage *stage, uint8_t focus, float offset_x, float offset_y, float *camera_x, float *camera_y);
+void fnf_stage_draw(GSGLOBAL *gs_global, const FnfStage *stage, float camera_x, float camera_y, float event_zoom);
 
 #endif
