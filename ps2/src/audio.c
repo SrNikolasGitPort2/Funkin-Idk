@@ -18,7 +18,7 @@
 #define FNF_AUDIO_BYTES_PER_SECOND (FNF_AUDIO_RATE * FNF_AUDIO_CHANNELS * FNF_AUDIO_BYTES_PER_SAMPLE)
 #define FNF_AUDIO_CHUNK_BYTES 4096
 
-extern unsigned char _binary_build_audsrv_irx_start[];
+extern unsigned char _binary_build_audsrv_irx_start[] __attribute__((aligned(64)));
 extern unsigned char _binary_build_audsrv_irx_end[];
 
 static int audio_ready;
