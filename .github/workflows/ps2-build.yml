@@ -16,23 +16,31 @@ on:
 jobs:
   portable-tests:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ps2
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Test rhythm core
-        run: make -f ps2/Makefile.host test
+        run: make -f Makefile.host test
       - name: Test FNF chart converter
-        run: python3 -m unittest discover -s ps2/tests -p "test_*.py"
+        run: python3 -m unittest discover -s tests -p "test_*.py"
 
   ps2-elf:
     runs-on: ubuntu-latest
     container:
       image: ps2dev/ps2dev:latest
+    defaults:
+      run:
+        working-directory: ps2
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Install build utility
+        run: apk add --no-cache make
       - name: Build PS2 ELF
-        run: make -C ps2
+        run: make
       - name: Upload ELF
         uses: actions/upload-artifact@v4
         with:
