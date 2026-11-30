@@ -43,7 +43,7 @@ int main(int argc, char *argv[])
     }
     gs = fnf_video_get_global();
 
-    if (argc >= 6 && fnf_stage_load(gs, argv[5], &game_stage)) {
+    if (filesystem_ready && argc >= 6 && fnf_stage_load(gs, argv[5], &game_stage)) {
         /* Stage textures are loaded before character atlases to respect VRAM limits. */
     }
 
