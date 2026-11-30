@@ -158,6 +158,20 @@ static int start_story_song(FnfMenuState *menu, FnfMenuLaunch *launch)
     return 0;
 }
 
+void fnf_menu_set_results(FnfMenuState *menu, uint32_t score, uint32_t misses,
+                          uint32_t combo, uint32_t hits, uint16_t health)
+{
+    uint32_t judged;
+    if (menu == 0) return;
+    menu->result_score = score;
+    menu->result_misses = misses;
+    menu->result_combo = combo;
+    menu->result_health = (uint8_t)(health > 100 ? 100 : health);
+    judged = hits + misses;
+    menu->result_accuracy = judged == 0 ? 0 : (uint8_t)((hits * 100u) / judged);
+    menu->screen = FNF_MENU_RESULTS;
+}
+
 void fnf_menu_init(FnfMenuState *menu, const char *song_catalog, const char *week_catalog)
 {
     if (menu == 0) return;
@@ -173,7 +187,14 @@ int fnf_menu_update(FnfMenuState *menu, uint16_t pressed_buttons, FnfMenuLaunch 
     if (menu == 0 || launch == 0) return 0;
 
     if (pressed_buttons & FNF_PAD_CIRCLE) {
-        if (menu->screen != FNF_MENU_MAIN) {
+        if (menu->screen == FNF_MENU_RESULTS) {
+            if (menu->story_active) {
+                menu->story_active = 0;
+                menu->screen = FNF_MENU_STORY;
+            } else {
+                menu->screen = FNF_MENU_FREEPLAY;
+            }
+        } else if (menu->screen != FNF_MENU_MAIN) {
             menu->screen = FNF_MENU_MAIN;
             menu->story_active = 0;
         }
@@ -247,6 +268,12 @@ int fnf_menu_update(FnfMenuState *menu, uint16_t pressed_buttons, FnfMenuLaunch 
                 menu->story_active = 1;
                 menu->story_song_index = 0;
                 return start_story_song(menu, launch);
+            }
+            break;
+
+        case FNF_MENU_RESULTS:
+            if (pressed_buttons & FNF_PAD_CROSS) {
+                return fnf_menu_song_finished(menu, launch);
             }
             break;
 
