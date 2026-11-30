@@ -189,6 +189,10 @@ void fnf_video_draw_game(
     const FnfCharacter *player_character,
     const FnfCharacter *opponent_character,
     const FnfStage *stage,
+    uint8_t camera_focus,
+    float camera_zoom,
+    float camera_offset_x,
+    float camera_offset_y,
     uint64_t now_us,
     uint8_t active_lane_mask
 )
@@ -216,8 +220,8 @@ void fnf_video_draw_game(
     gsKit_clear(gs_global, black);
 
     if (stage != 0 && stage->loaded) {
-        fnf_stage_get_camera(stage, &camera_x, &camera_y);
-        fnf_stage_draw(gs_global, stage, camera_x, camera_y);
+        fnf_stage_get_camera(stage, camera_focus, camera_offset_x, camera_offset_y, &camera_x, &camera_y);
+        fnf_stage_draw(gs_global, stage, camera_x, camera_y, camera_zoom);
     }
 
     /* Character sprites are placed in stage world coordinates when available. */
@@ -227,7 +231,7 @@ void fnf_video_draw_game(
                 gs_global, opponent_character,
                 (stage->dad_x - camera_x) * 0.5f,
                 (stage->dad_y - camera_y) * 0.5f + 44.0f,
-                0.5f * stage->camera_zoom, 1,
+                0.5f * stage->camera_zoom * camera_zoom, 1,
                 GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0)
             );
         } else {
