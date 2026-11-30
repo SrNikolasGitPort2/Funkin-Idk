@@ -9,7 +9,7 @@ int fnf_audio_init(void);
 /* Stream 48 kHz, signed 16-bit, stereo PCM from an already-mounted path.
  * Run this blocking function from a dedicated EE audio worker thread.
  */
-int fnf_audio_stream_pcm_file(const char *path);
+int fnf_audio_stream_pcm_file(const char *path, uint64_t start_offset_us);
 
 /* Start PCM streaming on a dedicated EE thread. Returns immediately. */
 int fnf_audio_play_async(const char *path);
