@@ -37,6 +37,7 @@ int fnf_video_init(void)
 void fnf_video_draw_boot_screen(uint8_t active_lane_mask)
 {
     static const u64 black = GS_SETREG_RGBAQ(4, 4, 8, 0x80, 0);
+    static const u64 panel = GS_SETREG_RGBAQ(24, 24, 36, 0x80, 0);
     static const u64 lane_a = GS_SETREG_RGBAQ(36, 40, 58, 0x80, 0);
     static const u64 lane_b = GS_SETREG_RGBAQ(27, 30, 46, 0x80, 0);
     static const u64 receptor = GS_SETREG_RGBAQ(230, 230, 245, 0x80, 0);
