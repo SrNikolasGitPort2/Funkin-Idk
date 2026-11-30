@@ -18,6 +18,7 @@ This directory is a separate native PS2 runtime. It does not change the existing
 - First playable chart loop: load converted chart, render both four-lane strumlines, autoplay opponent notes, judge player inputs and sustain holds against the audio clock.
 - Host-side chart converter for one modern FNF difficulty at a time.
 - Host-side audio conversion helper using FFmpeg to create streamable raw PCM.
+- RGBA5551 texture converter and GS VRAM texture loader for power-of-two images.
 - Host-side tests and a GitHub Actions build job.
 
 ## Current limitations
@@ -63,7 +64,7 @@ Install FFmpeg on the host computer, then convert an instrumental or vocal track
 python3 ps2/tools/convert_audio.py path/to/Inst.ogg ps2/assets/Inst.pcm
 ```
 
-The output is raw 48 kHz, signed 16-bit, stereo PCM. It is streamed in 4 KiB chunks; the complete track is not loaded into EE RAM. The runtime streams in a dedicated EE worker thread. The current ELF accepts the chart path as `argv[1]` and PCM path as `argv[2]`; without both arguments it shows the diagnostic scene. A mounted filesystem/launcher path convention is still being integrated.
+The output is raw 48 kHz, signed 16-bit, stereo PCM. It is streamed in 4 KiB chunks; the complete track is not loaded into EE RAM. The runtime streams in a dedicated EE worker thread. The current ELF accepts the chart path as `argv[1]` and PCM path as `argv[2]`; without both arguments it shows the diagnostic scene. The texture converter/loader exists, but the current gameplay scene still uses primitive shapes rather than original sprite assets.
 
 ## Performance direction
 
