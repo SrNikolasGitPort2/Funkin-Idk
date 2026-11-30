@@ -1,7 +1,5 @@
 /*
- * Four-lane chart gameplay for the player and opponent strumlines.
- * This is still a gameplay prototype; scripted events and character logic
- * are not implemented yet.
+ * Four-lane chart gameplay for player/opponent strumlines and common FNF events.
  */
 #include "game.h"
 
@@ -11,7 +9,109 @@
 static FnfChart game_chart;
 static FnfRhythmState game_rhythm;
 static FnfRhythmState opponent_rhythm;
+static uint32_t next_event_index;
+static uint8_t camera_focus;
+static float camera_offset_x;
+static float camera_offset_y;
+static float zoom_start;
+static float zoom_target;
+static uint64_t zoom_start_us;
+static uint64_t zoom_end_us;
 static int game_ready;
+
+static float fnf_game_bpm_at(uint64_t time_us)
+{
+    float bpm = 100.0f;
+    uint32_t i;
+
+    for (i = 0; i < game_chart.tempo_count; ++i) {
+        if (game_chart.tempos[i].time_us > time_us) break;
+        bpm = game_chart.tempos[i].bpm;
+    }
+    return bpm;
+}
+
+float fnf_game_camera_zoom(uint64_t now_us)
+{
+    float amount;
+
+    if (zoom_end_us <= zoom_start_us || now_us >= zoom_end_us) return zoom_target;
+    if (now_us <= zoom_start_us) return zoom_start;
+
+    amount = (float)(now_us - zoom_start_us) / (float)(zoom_end_us - zoom_start_us);
+    if (amount < 0.0f) amount = 0.0f;
+    if (amount > 1.0f) amount = 1.0f;
+    return zoom_start + (zoom_target - zoom_start) * amount;
+}
+
+uint8_t fnf_game_camera_focus(void)
+{
+    return camera_focus;
+}
+
+void fnf_game_camera_offset(float *x, float *y)
+{
+    if (x != 0) *x = camera_offset_x;
+    if (y != 0) *y = camera_offset_y;
+}
+
+static void fnf_game_process_events(
+    uint64_t now_us,
+    FnfCharacter *player_character,
+    FnfCharacter *opponent_character
+)
+{
+    while (next_event_index < game_chart.event_count &&
+           game_chart.events[next_event_index].time_us <= now_us) {
+        const FnfChartEvent *event = &game_chart.events[next_event_index++];
+
+        switch (event->type) {
+            case 1: /* FocusCamera */
+                if (event->target <= 2) camera_focus = event->target;
+                camera_offset_x = event->value1;
+                camera_offset_y = event->value2;
+                break;
+
+            case 2: { /* ZoomCamera, duration measured in beats. */
+                float current_zoom = fnf_game_camera_zoom(now_us);
+                float duration_beats = event->value2;
+                float bpm = fnf_game_bpm_at(now_us);
+                uint64_t duration_us = 0;
+
+                if (duration_beats > 0.0f && bpm > 0.0f) {
+                    duration_us = (uint64_t)(duration_beats * 60000000.0f / bpm);
+                }
+
+                zoom_start = current_zoom;
+                zoom_target = event->value1 > 0.0f ? event->value1 : current_zoom;
+                zoom_start_us = now_us;
+                zoom_end_us = now_us + duration_us;
+                if (duration_us == 0) zoom_start = zoom_target;
+                break;
+            }
+
+            case 3: /* PlayAnimation */
+                if (event->target == 0 && opponent_character != 0) {
+                    (void)fnf_character_play(opponent_character, event->name, now_us);
+                } else if (event->target == 1 && player_character != 0) {
+                    (void)fnf_character_play(player_character, event->name, now_us);
+                }
+                break;
+
+            case 4: /* Hey! */
+                if (event->target == 0 && opponent_character != 0) {
+                    (void)fnf_character_play(opponent_character, "hey", now_us);
+                } else if (event->target == 1 && player_character != 0) {
+                    (void)fnf_character_play(player_character, "hey", now_us);
+                }
+                break;
+
+            default:
+                /* Unknown events remain in the chart but are safely ignored. */
+                break;
+        }
+    }
+}
 
 int fnf_game_start(const char *chart_path, const char *audio_path)
 {
@@ -22,6 +122,14 @@ int fnf_game_start(const char *chart_path, const char *audio_path)
 
     fnf_rhythm_init(&game_rhythm);
     fnf_rhythm_init(&opponent_rhythm);
+    next_event_index = 0;
+    camera_focus = 0;
+    camera_offset_x = 0.0f;
+    camera_offset_y = 0.0f;
+    zoom_start = 1.0f;
+    zoom_target = 1.0f;
+    zoom_start_us = 0;
+    zoom_end_us = 0;
 
     for (i = 0; i < game_chart.note_count; ++i) {
         const FnfChartNote *note = &game_chart.notes[i];
@@ -37,9 +145,6 @@ int fnf_game_start(const char *chart_path, const char *audio_path)
                 return 0;
             }
         }
-        /* Additional strumlines are preserved in the source chart but not
-         * currently simulated by this two-side baseline.
-         */
     }
 
     if (game_rhythm.note_count == 0) return 0;
@@ -49,12 +154,19 @@ int fnf_game_start(const char *chart_path, const char *audio_path)
     return 1;
 }
 
-void fnf_game_update(uint64_t audio_time_us, uint8_t pressed_lanes, uint8_t held_lanes)
+void fnf_game_update(
+    uint64_t audio_time_us,
+    uint8_t pressed_lanes,
+    uint8_t held_lanes,
+    FnfCharacter *player_character,
+    FnfCharacter *opponent_character
+)
 {
     uint8_t lane;
 
     if (!game_ready) return;
 
+    fnf_game_process_events(audio_time_us, player_character, opponent_character);
     fnf_rhythm_update(&game_rhythm, audio_time_us, held_lanes);
     fnf_rhythm_autoplay(&opponent_rhythm, audio_time_us);
 
