@@ -1,7 +1,7 @@
 /*
  * Friday Night Funkin' — PlayStation 2 native runtime.
  * argv[1]=chart, argv[2]=mixed PCM, argv[3]=player character package,
- * argv[4]=opponent character package.
+ * argv[4]=opponent character package, argv[5]=stage package.
  */
 #include <sifrpc.h>
 
@@ -14,6 +14,7 @@
 
 static FnfCharacter player_character;
 static FnfCharacter opponent_character;
+static FnfStage game_stage;
 
 static void play_idle_or_first(FnfCharacter *character)
 {
@@ -41,6 +42,10 @@ int main(int argc, char *argv[])
         for (;;) { }
     }
     gs = fnf_video_get_global();
+
+    if (argc >= 6 && fnf_stage_load(gs, argv[5], &game_stage)) {
+        /* Stage textures are loaded before character atlases to respect VRAM limits. */
+    }
 
     if (argc >= 3 && filesystem_ready && audio_ready) {
         if (argc >= 4 && fnf_character_load(gs, argv[3], &player_character)) {
@@ -72,6 +77,7 @@ int main(int argc, char *argv[])
                 fnf_game_opponent_state(),
                 &player_character,
                 &opponent_character,
+                &game_stage,
                 now_us,
                 lane_mask
             );
