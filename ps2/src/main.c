@@ -97,10 +97,18 @@ int main(int argc, char *argv[])
         if (pressed & FNF_PAD_RIGHT) lane_mask |= (1u << 3);
 
         if (game_ready && fnf_game_is_complete()) {
+            const FnfRhythmState *result = fnf_game_rhythm_state();
             fnf_audio_stop();
             game_ready = 0;
-            if (menu_ready && fnf_menu_song_finished(&game_menu, &menu_launch)) {
-                game_ready = fnf_game_start(menu_launch.chart_path, menu_launch.audio_path);
+            if (menu_ready && result != 0) {
+                fnf_menu_set_results(
+                    &game_menu,
+                    result->score,
+                    result->misses,
+                    result->combo,
+                    result->perfects + result->goods,
+                    result->health
+                );
             }
         }
 
