@@ -59,6 +59,16 @@ python3 ps2/tools/convert_chart.py \
 
 The C runtime loader reads the generated chart into bounded memory. The current gameplay pass handles the player and opponent strumlines, sustain duration, and note timing. Song events and custom note-kind behavior are not executed yet.
 
+## Convert a complete song package
+
+The song converter finds the metadata, chart and audio in the upstream assets submodule, converts every listed difficulty, and mixes the instrumental with all available vocal tracks:
+
+```sh
+python3 ps2/tools/convert_song.py tutorial --assets assets --output ps2/assets
+```
+
+It writes `ps2/assets/songs/tutorial/{difficulty}.fnfchart` files and a mixed `song.pcm`. Use the selected difficulty chart and PCM path as the ELF's two launch arguments. Add `--no-vocals` for an instrumental-only mix or `--difficulty hard` to convert only one difficulty.
+
 ## Convert audio
 
 Install FFmpeg on the host computer:
