@@ -82,7 +82,7 @@ Copy the generated `ps2/assets/` contents to the root of a USB device under the 
 - `mass:/FNF/weeks/catalog.txt`
 - Optional `mass:/FNF/characters/bf/`, `mass:/FNF/characters/dad/` and `mass:/FNF/stages/mainStage/`
 
-With no launch arguments, the ELF opens the main menu. Freeplay lets you choose a converted song and difficulty; Story Mode plays the converted songs listed in the selected week. Weeks whose songs have not been converted are skipped.
+With no launch arguments, the ELF opens the main menu. It searches asset roots in this order: `mass:/FNF` (USB on real PS2), `cdrom0:/FNF` (disc image), then `host:FNF` (PCSX2 host filesystem when configured). Freeplay lets you choose a converted song and difficulty; Story Mode plays the converted songs listed in the selected week. Weeks whose songs have not been converted are skipped. PCSX2 can use the same ELF, but the selected asset device must be exposed by the emulator.
 
 ## Convert audio
 
