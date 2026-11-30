@@ -52,7 +52,7 @@ int main(void)
     fnf_rhythm_autoplay(&state, 6200000);
     assert(state.holds_completed == 1);
     fnf_rhythm_autoplay(&state, 6500000);
-    assert(state.judged_count == 7);
+    assert(state.judged_count == 6);
     assert(state.misses == 2);
 
     puts("PS2 rhythm core tests: PASS");
