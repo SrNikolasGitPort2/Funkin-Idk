@@ -34,7 +34,7 @@ int fnf_video_init(void)
     return 1;
 }
 
-void fnf_video_draw_boot_screen(void)
+void fnf_video_draw_boot_screen(uint8_t active_lane_mask)
 {
     static const u64 black = GS_SETREG_RGBAQ(4, 4, 8, 0x80, 0);
     static const u64 panel = GS_SETREG_RGBAQ(24, 24, 36, 0x80, 0);
@@ -57,12 +57,13 @@ void fnf_video_draw_boot_screen(void)
     for (i = 0; i < 4; ++i) {
         float x1 = left + (lane_width + gap) * (float)i;
         u64 lane_color = (i & 1) ? lane_b : lane_a;
+        u64 receptor_color = (active_lane_mask & (1u << i)) ? accent : receptor;
 
         gsKit_prim_sprite(gs_global, x1, top, x1 + lane_width, bottom, 2, lane_color);
         gsKit_prim_sprite(gs_global, x1 + 7.0f, 82.0f,
                           x1 + lane_width - 7.0f, 90.0f, 3, accent);
         gsKit_prim_sprite(gs_global, x1 + 10.0f, 360.0f,
-                          x1 + lane_width - 10.0f, 366.0f, 3, receptor);
+                          x1 + lane_width - 10.0f, 366.0f, 3, receptor_color);
     }
 
     gsKit_sync_flip(gs_global);
