@@ -21,7 +21,7 @@ This directory is a separate native PS2 runtime. It does not change the existing
 
 ## Current limitations
 
-**This is not yet a playable FNF port.** The current ELF is a platform bring-up scene. It can load a converted chart, render falling notes and judge four-lane inputs against the audio clock when chart/PCM paths are supplied. It still does not draw original FNF assets, implement sustain holds, opponent gameplay, song events, menus, Story Mode or Freeplay. The audio backend needs a mounted filesystem and real-console/PCSX2 validation.
+**This is an early playable gameplay prototype, not a complete FNF port.** The current ELF can start a four-lane chart when launched with valid chart and PCM paths; without them it shows a platform bring-up scene. It can load a converted chart, render falling notes and judge four-lane inputs against the audio clock when chart/PCM paths are supplied. It still does not draw original FNF assets, implement sustain holds, opponent gameplay, song events, menus, Story Mode or Freeplay. The audio backend needs a mounted filesystem and real-console/PCSX2 validation.
 
 The chart converter currently accepts charts using millisecond timing (`timeFormat: "ms"`). It preserves note time, strumline data, sustain length, BPM changes and note-kind names in the converted file. Song events are flagged but not executed by the runtime yet. Custom note-kind behavior is also not implemented.
 
@@ -79,7 +79,7 @@ The output is raw 48 kHz, signed 16-bit, stereo PCM. It is streamed in 4 KiB chu
 1. Verify the current gameplay ELF build and boot on PCSX2 and physical hardware.
 2. Add a mounted filesystem layer for USB/disc content and validate audio playback.
 3. Add sustain holds, opponent strumline, scoring UI and song events.
-4. Render falling notes, sustain notes and hit feedback.
+4. Add sustain holds, hit feedback, score/health presentation and opponent notes.
 5. Convert original characters, stages, note skins and fonts.
 6. Build Freeplay, Story Mode, pause, results, options and save data.
 7. Port events, alternate variations, custom note kinds and supported mod behavior.
