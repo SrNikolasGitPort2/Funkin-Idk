@@ -8,10 +8,12 @@
 #include "audio.h"
 #include "controller.h"
 #include "game.h"
+#include "filesystem.h"
 #include "video.h"
 
 int main(int argc, char *argv[])
 {
+    int filesystem_ready;
     int pad_ready;
     int audio_ready;
     int game_ready = 0;
@@ -19,13 +21,14 @@ int main(int argc, char *argv[])
 
     sceSifInitRpc(0);
 
+    filesystem_ready = fnf_filesystem_init();
     pad_ready = fnf_pad_init();
     audio_ready = fnf_audio_init();
     if (!fnf_video_init()) {
         for (;;) { }
     }
 
-    if (argc >= 3 && audio_ready) {
+    if (argc >= 3 && filesystem_ready && audio_ready) {
         game_ready = fnf_game_start(argv[1], argv[2]);
     }
 
