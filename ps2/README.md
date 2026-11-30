@@ -25,7 +25,7 @@ This is a separate native PS2 runtime. The original HaxeFlixel/Lime project and 
 
 **This is an early playable gameplay prototype, not a complete FNF port.** It can load a converted chart and PCM file when valid filesystem paths are supplied, render two four-lane strumlines, and judge player inputs against the audio clock.
 
-It can load optional converted player/opponent character atlases, play basic animation timelines, and draw static stage props from a converted stage package. Animated stage props, full character dance logic, less common camera effects/events, custom note-kind behavior, menus, Story Mode, Freeplay, results, options and save data remain incomplete. The runtime executes FocusCamera, ZoomCamera, PlayAnimation and Hey! events; unknown event types are retained and flagged. The USB/fileXio modules and audio backend are implemented but still need validation on PCSX2 and a physical console.
+It can load optional converted player/opponent character atlases, play basic animation timelines, and draw static stage props from a converted stage package. Animated stage props, full character dance logic, less common camera effects/events, custom note-kind behavior, results, configurable options, pause/resume, save data and several advanced events remain incomplete. The main menu, catalog-driven Freeplay and basic week-based Story Mode playlist are now implemented; the Options screen is currently a placeholder. The runtime executes FocusCamera, ZoomCamera, PlayAnimation and Hey! events; unknown event types are retained and flagged. The USB/fileXio modules and audio backend are implemented but still need validation on PCSX2 and a physical console.
 
 The chart converter currently accepts `timeFormat: "ms"`. It preserves note time, strumline data, sustain length, BPM changes and note-kind names. Song events are flagged in the binary chart but are not executed by the runtime. Custom note-kind parameters are not yet converted.
 
@@ -61,13 +61,28 @@ The C runtime loader reads the generated chart into bounded memory. The current 
 
 ## Convert a complete song package
 
-The song converter finds the metadata, chart and audio in the upstream assets submodule, converts every listed difficulty, and mixes the instrumental with all available vocal tracks:
+The song converter finds the metadata, chart and audio in the upstream assets submodule, converts every listed difficulty, mixes the instrumental with all available vocal tracks, and writes a song metadata file:
 
 ```sh
 python3 ps2/tools/convert_song.py tutorial --assets assets --output ps2/assets
 ```
 
 It writes `ps2/assets/songs/tutorial/{difficulty}.fnfchart` files and a mixed `song.pcm`. Use the selected difficulty chart and PCM path as the ELF's two launch arguments. Add `--no-vocals` for an instrumental-only mix or `--difficulty hard` to convert only one difficulty.
+
+After converting the songs you want to play, build the Freeplay catalog and Story Mode week catalog:
+
+```sh
+python3 ps2/tools/build_song_catalog.py --songs ps2/assets/songs
+python3 ps2/tools/convert_weeks.py --assets assets --output ps2/assets
+```
+
+Copy the generated `ps2/assets/` contents to the root of a USB device under the folder `FNF/`. The runtime expects:
+
+- `mass:/FNF/songs/catalog.txt` and `mass:/FNF/songs/<song-id>/...`
+- `mass:/FNF/weeks/catalog.txt`
+- Optional `mass:/FNF/characters/bf/`, `mass:/FNF/characters/dad/` and `mass:/FNF/stages/mainStage/`
+
+With no launch arguments, the ELF opens the main menu. Freeplay lets you choose a converted song and difficulty; Story Mode plays the converted songs listed in the selected week. Weeks whose songs have not been converted are skipped.
 
 ## Convert audio
 
@@ -100,7 +115,7 @@ The current ELF expects:
 - `argv[4]` (optional): opponent character package directory.
 - `argv[5]` (optional): converted stage package directory.
 
-Without the first two arguments it displays the diagnostic scene. Character packages are loaded when the optional paths are supplied. The filesystem layer initializes fileXio and USB mass-storage support; the exact path syntax depends on the launcher and mounted device (for example, a `mass:` path on a USB setup).
+When launched without chart/audio arguments, the main menu reads the USB catalogs. In direct-launch mode, character and stage packages are loaded when the optional paths are supplied. The filesystem layer initializes fileXio and USB mass-storage support; the exact path syntax depends on the launcher and mounted device (for example, a `mass:` path on a USB setup).
 
 ## Convert original FNF assets
 
