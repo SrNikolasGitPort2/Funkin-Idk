@@ -24,7 +24,9 @@ jobs:
         uses: actions/checkout@v4
       - name: Test rhythm core and binary chart loader
         run: make -f Makefile.host test
-      - name: Test FNF chart converter
+      - name: Install asset conversion test dependency
+        run: python3 -m pip install Pillow
+      - name: Test chart and texture converters
         run: python3 -m unittest discover -s tests -p "test_*.py"
 
   ps2-elf:
