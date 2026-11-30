@@ -95,6 +95,7 @@ int fnf_chart_load(FILE *stream, FnfChart *chart)
     for (i = 0; i < chart->kind_count; ++i) {
         unsigned char length;
         if (fread(&length, sizeof(length), 1, stream) != 1) return 0;
+        if (length >= sizeof(chart->kinds[i])) return 0;
         if (fread(chart->kinds[i], 1, length, stream) != length) return 0;
         chart->kinds[i][length] = '\0';
     }
