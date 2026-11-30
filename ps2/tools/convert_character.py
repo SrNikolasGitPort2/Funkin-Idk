@@ -10,11 +10,79 @@ import argparse
 import json
 from pathlib import Path
 import sys
+import struct
 
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from convert_texture import convert_image
+
+CHAR_MAGIC = b"FNFPS2H\\0"
+CHAR_HEADER = struct.Struct("<8sHHHHhhhhHH")
+ANIMATION_HEADER = struct.Struct("<BBHhhH")
+FRAME_RECORD = struct.Struct("<HHHHHH")
+
+
+def write_binary_character(output_dir: Path, manifest: dict) -> Path:
+    name = str(manifest["name"]).encode("utf-8")
+    atlases = [str(item).encode("utf-8") for item in manifest["atlases"]]
+    animations = manifest["animations"]
+    offsets = manifest.get("offsets", [0, 0])
+    camera = manifest.get("cameraOffsets", [0, 0])
+    flags = 1 if manifest.get("flipX", False) else 0
+
+    payload = bytearray(CHAR_HEADER.pack(
+        CHAR_MAGIC,
+        1,
+        len(atlases),
+        len(animations),
+        flags,
+        int(offsets[0]),
+        int(offsets[1]),
+        int(camera[0]),
+        int(camera[1]),
+        len(name),
+        0,
+    ))
+    payload.extend(name)
+
+    for atlas_name in atlases:
+        if len(atlas_name) > 255:
+            raise ValueError("atlas filename is too long")
+        payload.extend(struct.pack("<B", len(atlas_name)))
+        payload.extend(atlas_name)
+
+    for animation in animations:
+        anim_name = str(animation["name"]).encode("utf-8")
+        prefix = str(animation["prefix"]).encode("utf-8")
+        anim_offsets = animation.get("offsets", [0, 0])
+        frames = animation["frames"]
+        if len(anim_name) > 255:
+            raise ValueError("animation name is too long")
+        payload.extend(ANIMATION_HEADER.pack(
+            len(anim_name),
+            1 if animation.get("looped", False) else 0,
+            len(frames),
+            int(anim_offsets[0]),
+            int(anim_offsets[1]),
+            len(prefix),
+        ))
+        payload.extend(anim_name)
+        payload.extend(prefix)
+
+        for frame in frames:
+            payload.extend(FRAME_RECORD.pack(
+                int(frame["atlas"]),
+                int(frame["x"]),
+                int(frame["y"]),
+                int(frame["width"]),
+                int(frame["height"]),
+                1,
+            ))
+
+    target = output_dir / "character.fnfchar"
+    target.write_bytes(payload)
+    return target
 
 
 def resolve_asset_path(root: Path, asset_path: str) -> Path:
@@ -190,6 +258,7 @@ def convert_character(input_root: Path, output_root: Path, character_id: str) ->
     }
     manifest_path = output_dir / "character.json"
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    write_binary_character(output_dir, manifest)
     return manifest_path
 
 
