@@ -25,6 +25,7 @@ static int audio_ready;
 static volatile int audio_thread_running;
 static volatile int audio_stop_requested;
 static int audio_thread_id = -1;
+static int audio_done_sema = -1;
 static int audio_stream_result;
 static char audio_path[256];
 static ee_thread_t audio_thread;
@@ -37,10 +38,12 @@ int fnf_audio_init(void)
     int module_result = 0;
     int module_id;
     struct audsrv_fmt_t format;
+    ee_sema_t done_sema;
 
     audio_ready = 0;
     audio_stop_requested = 0;
     audio_thread_running = 0;
+    audio_thread_id = -1;
     submitted_bytes = 0;
 
     /* Enable loading an IOP module from an EE memory buffer. */
@@ -69,6 +72,13 @@ int fnf_audio_init(void)
     format.channels = FNF_AUDIO_CHANNELS;
     if (audsrv_set_format(&format) != AUDSRV_ERR_NOERROR) return 0;
     if (audsrv_set_volume(85) != AUDSRV_ERR_NOERROR) return 0;
+
+    done_sema.init_count = 0;
+    done_sema.max_count = 1;
+    done_sema.attr = 0;
+    done_sema.option = 0;
+    audio_done_sema = CreateSema(&done_sema);
+    if (audio_done_sema < 0) return 0;
 
     audio_ready = 1;
     return 1;
@@ -130,8 +140,8 @@ static void fnf_audio_worker(void *arg)
     (void)arg;
     audio_stream_result = fnf_audio_stream_pcm_file(audio_path);
     audio_thread_running = 0;
-    audio_thread_id = -1;
-    ExitDeleteThread();
+    SignalSema(audio_done_sema);
+    ExitThread();
 }
 
 int fnf_audio_play_async(const char *path)
@@ -139,8 +149,7 @@ int fnf_audio_play_async(const char *path)
     size_t length;
 
     if (!audio_ready || path == NULL) return 0;
-    if (audio_thread_running) fnf_audio_stop();
-    else audsrv_stop_audio();
+    fnf_audio_stop();
     audio_stop_requested = 0;
     length = strlen(path);
     if (length == 0 || length >= sizeof(audio_path)) return 0;
@@ -172,8 +181,13 @@ void fnf_audio_stop(void)
     if (!audio_ready) return;
     audio_stop_requested = 1;
     audsrv_stop_audio();
-    while (audio_thread_running) DelayThread(1000);
-    audio_thread_id = -1;
+    if (audio_thread_id >= 0) {
+        /* The worker signals when it has stopped using its static stack. */
+        WaitSema(audio_done_sema);
+        DeleteThread(audio_thread_id);
+        audio_thread_id = -1;
+    }
+    audio_thread_running = 0;
     submitted_bytes = 0;
     audio_stop_requested = 0;
 }
