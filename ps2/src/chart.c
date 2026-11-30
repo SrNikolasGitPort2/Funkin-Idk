@@ -19,6 +19,7 @@ typedef struct FNF_PACKED {
     uint32_t note_count;
     uint32_t tempo_count;
     uint32_t kind_count;
+    uint32_t event_count;
     uint32_t flags;
 } FnfChartWireHeader;
 
@@ -37,6 +38,15 @@ typedef struct FNF_PACKED {
     uint16_t flags;
 } FnfChartWireNote;
 
+typedef struct FNF_PACKED {
+    uint64_t time_us;
+    uint8_t type;
+    uint8_t target;
+    uint16_t name_length;
+    float value1;
+    float value2;
+} FnfChartWireEvent;
+
 static const char chart_magic[8] = {'F', 'N', 'F', 'P', 'S', '2', 'C', '\0'};
 
 int fnf_chart_load(FILE *stream, FnfChart *chart)
@@ -49,14 +59,16 @@ int fnf_chart_load(FILE *stream, FnfChart *chart)
 
     if (fread(&header, sizeof(header), 1, stream) != 1) return 0;
     if (memcmp(header.magic, chart_magic, sizeof(chart_magic)) != 0) return 0;
-    if (header.version != 1 || header.header_size != sizeof(header)) return 0;
+    if (header.version != 2 || header.header_size != sizeof(header)) return 0;
     if (header.note_count > FNF_PS2_CHART_MAX_NOTES ||
         header.tempo_count > FNF_PS2_CHART_MAX_TEMPOS ||
-        header.kind_count > FNF_PS2_CHART_MAX_KINDS) return 0;
+        header.kind_count > FNF_PS2_CHART_MAX_KINDS ||
+        header.event_count > FNF_PS2_CHART_MAX_EVENTS) return 0;
 
     chart->note_count = header.note_count;
     chart->tempo_count = header.tempo_count;
     chart->kind_count = header.kind_count;
+    chart->event_count = header.event_count;
     chart->flags = header.flags;
 
     for (i = 0; i < chart->tempo_count; ++i) {
@@ -85,6 +97,19 @@ int fnf_chart_load(FILE *stream, FnfChart *chart)
         if (fread(&length, sizeof(length), 1, stream) != 1) return 0;
         if (fread(chart->kinds[i], 1, length, stream) != length) return 0;
         chart->kinds[i][length] = '\0';
+    }
+
+    for (i = 0; i < chart->event_count; ++i) {
+        FnfChartWireEvent wire;
+        if (fread(&wire, sizeof(wire), 1, stream) != 1) return 0;
+        if (wire.name_length >= sizeof(chart->events[i].name)) return 0;
+        if (fread(chart->events[i].name, 1, wire.name_length, stream) != wire.name_length) return 0;
+        chart->events[i].name[wire.name_length] = '\0';
+        chart->events[i].time_us = wire.time_us;
+        chart->events[i].type = wire.type;
+        chart->events[i].target = wire.target;
+        chart->events[i].value1 = wire.value1;
+        chart->events[i].value2 = wire.value2;
     }
 
     return 1;
