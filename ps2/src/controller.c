@@ -5,6 +5,7 @@
 #include "controller.h"
 
 #include <libpad.h>
+#include <loadfile.h>
 
 static unsigned char pad_dma_buffer[256] __attribute__((aligned(64)));
 static struct padButtonStatus pad_status;
@@ -16,6 +17,9 @@ int fnf_pad_init(void)
     pad_ready = 0;
     previous_buttons = 0;
 
+    /* Load the ROM pad drivers before binding libpad RPC endpoints. */
+    if (SifLoadModule("rom0:SIO2MAN", 0, NULL) < 0) return 0;
+    if (SifLoadModule("rom0:PADMAN", 0, NULL) < 0) return 0;
     if (padInit(0) <= 0) return 0;
     if (!padPortOpen(0, 0, pad_dma_buffer)) return 0;
 
