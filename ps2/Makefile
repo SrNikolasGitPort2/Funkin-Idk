@@ -8,7 +8,7 @@ EE_LIBS = -lgskit -ldmakit -lpad -laudsrv -lpatches
 all: $(EE_BIN)
 
 src/audsrv_irx.o: $(PS2SDK)/iop/irx/audsrv.irx
-	$(PS2SDK)/bin/bin2o $< $@ audsrv_irx
+	bin2o $< $@ audsrv_irx
 
 clean:
 	rm -f $(EE_OBJS) $(EE_BIN)
