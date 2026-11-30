@@ -13,6 +13,7 @@ int fnf_audio_stream_pcm_file(const char *path);
 
 /* Start PCM streaming on a dedicated EE thread. Returns immediately. */
 int fnf_audio_play_async(const char *path);
+void fnf_audio_stop(void);
 int fnf_audio_is_playing(void);
 int fnf_audio_last_result(void);
 
