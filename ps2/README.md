@@ -14,13 +14,14 @@ This directory is a separate native PS2 runtime. It does not change the existing
 - DualShock 2 input adapter using PS2SDK `libpad`.
 - SPU2 audio initialization and bounded PCM streaming through `audsrv`.
 - Four-lane rhythm judgement core with frame-rate-independent microsecond timestamps.
+- First playable chart loop: load converted chart, draw falling notes, judge DualShock 2 lane presses against the audio clock.
 - Host-side chart converter for one modern FNF difficulty at a time.
 - Host-side audio conversion helper using FFmpeg to create streamable raw PCM.
 - Host-side tests and a GitHub Actions build job.
 
 ## Current limitations
 
-**This is not yet a playable FNF port.** The current ELF is a platform bring-up scene. It does not yet load converted charts into gameplay, automatically start songs, draw original FNF assets, or provide the original menus and game modes. The audio backend initializes audsrv and can stream raw PCM on a dedicated EE worker thread. It still needs mounted filesystem support and real-console/PCSX2 audio validation.
+**This is not yet a playable FNF port.** The current ELF is a platform bring-up scene. It can load a converted chart, render falling notes and judge four-lane inputs against the audio clock when chart/PCM paths are supplied. It still does not draw original FNF assets, implement sustain holds, opponent gameplay, song events, menus, Story Mode or Freeplay. The audio backend needs a mounted filesystem and real-console/PCSX2 validation.
 
 The chart converter currently accepts charts using millisecond timing (`timeFormat: "ms"`). It preserves note time, strumline data, sustain length, BPM changes and note-kind names in the converted file. Song events are flagged but not executed by the runtime yet. Custom note-kind behavior is also not implemented.
 
@@ -61,7 +62,7 @@ Install FFmpeg on the host computer, then convert an instrumental or vocal track
 python3 ps2/tools/convert_audio.py path/to/Inst.ogg ps2/assets/Inst.pcm
 ```
 
-The output is raw 48 kHz, signed 16-bit, stereo PCM. It is streamed in 4 KiB chunks; the complete track is not loaded into EE RAM. The runtime audio function is blocking and should be called from a dedicated EE worker thread once the filesystem/worker integration is completed.
+The output is raw 48 kHz, signed 16-bit, stereo PCM. It is streamed in 4 KiB chunks; the complete track is not loaded into EE RAM. The runtime streams in a dedicated EE worker thread. The current ELF accepts the chart path as `argv[1]` and PCM path as `argv[2]`; without both arguments it shows the diagnostic scene. A mounted filesystem/launcher path convention is still being integrated.
 
 ## Performance direction
 
@@ -75,9 +76,9 @@ The output is raw 48 kHz, signed 16-bit, stereo PCM. It is streamed in 4 KiB chu
 
 ## Next milestones
 
-1. Verify the current audio-enabled ELF build and boot on PCSX2 and physical hardware.
+1. Verify the current gameplay ELF build and boot on PCSX2 and physical hardware.
 2. Add a mounted filesystem layer for USB/disc content and validate audio playback.
-3. Connect the binary chart loader and audio clock to the gameplay loop.
+3. Add sustain holds, opponent strumline, scoring UI and song events.
 4. Render falling notes, sustain notes and hit feedback.
 5. Convert original characters, stages, note skins and fonts.
 6. Build Freeplay, Story Mode, pause, results, options and save data.
