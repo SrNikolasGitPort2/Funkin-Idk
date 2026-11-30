@@ -1,32 +1,33 @@
 /*
- * Friday Night Funkin' — PlayStation 2 native runtime bootstrap.
- * This is a hardware bring-up scene, not yet the playable game.
+ * Friday Night Funkin' — PlayStation 2 native runtime.
+ * Pass a converted chart path and raw PCM path as argv[1] and argv[2].
+ * Without both arguments, the ELF displays the four-lane hardware test scene.
  */
 #include <sifrpc.h>
 
 #include "audio.h"
 #include "controller.h"
-#include "rhythm.h"
+#include "game.h"
 #include "video.h"
-
-/* Large chart state belongs in static memory, not the small EE stack. */
-static FnfRhythmState rhythm_state;
 
 int main(int argc, char *argv[])
 {
     int pad_ready;
-    (void)argc;
+    int audio_ready;
+    int game_ready = 0;
     (void)argv;
 
     sceSifInitRpc(0);
 
     pad_ready = fnf_pad_init();
-    (void)fnf_audio_init();
+    audio_ready = fnf_audio_init();
     if (!fnf_video_init()) {
         for (;;) { }
     }
 
-    fnf_rhythm_init(&rhythm_state);
+    if (argc >= 3 && audio_ready) {
+        game_ready = fnf_game_start(argv[1], argv[2]);
+    }
 
     for (;;) {
         uint16_t pressed = pad_ready ? fnf_pad_poll() : 0;
@@ -37,7 +38,13 @@ int main(int argc, char *argv[])
         if (pressed & FNF_PAD_UP)    lane_mask |= (1u << 2);
         if (pressed & FNF_PAD_RIGHT) lane_mask |= (1u << 3);
 
-        fnf_video_draw_boot_screen(lane_mask);
+        if (game_ready) {
+            uint64_t now_us = fnf_audio_get_time_us();
+            fnf_game_update(now_us, lane_mask);
+            fnf_video_draw_game(fnf_game_rhythm_state(), now_us, lane_mask);
+        } else {
+            fnf_video_draw_boot_screen(lane_mask);
+        }
     }
 
     return 0;
