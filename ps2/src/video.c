@@ -402,6 +402,11 @@ void fnf_video_draw_menu(const FnfMenuState *menu)
             fnf_video_draw_number(gs_global, menu->song_selection + 1, 294.0f, 344.0f, 2, 2.0f, white);
             fnf_video_draw_text(gs_global, "/", 318.0f, 344.0f, 2.0f, muted);
             fnf_video_draw_number(gs_global, menu->song_count, 330.0f, 344.0f, 2, 2.0f, white);
+            if (song->best_scores[menu->difficulty_selection] > 0) {
+                fnf_video_draw_centered_text(gs_global, "BEST", 362.0f, 1.5f, muted);
+                fnf_video_draw_number(gs_global, song->best_scores[menu->difficulty_selection],
+                                      299.0f, 380.0f, 7, 1.5f, selected);
+            }
         }
     } else if (menu->screen == FNF_MENU_STORY) {
         fnf_video_draw_centered_text(gs_global, "STORY MODE", 142.0f, 3.0f, selected);
@@ -426,6 +431,9 @@ void fnf_video_draw_menu(const FnfMenuState *menu)
         fnf_video_draw_number(gs_global, menu->result_accuracy, 302.0f, 328.0f, 3, 2.0f, selected);
         fnf_video_draw_text(gs_global, "HEALTH", 440.0f, 328.0f, 2.0f, muted);
         fnf_video_draw_number(gs_global, menu->result_health, 520.0f, 328.0f, 3, 2.0f, white);
+        if (menu->result_new_best) {
+            fnf_video_draw_centered_text(gs_global, "NEW BEST", 370.0f, 2.0f, selected);
+        }
     } else {
         fnf_video_draw_centered_text(gs_global, "OPTIONS", 150.0f, 3.0f, selected);
         fnf_video_draw_centered_text(gs_global, "VOLUME", 220.0f, 2.0f, muted);
