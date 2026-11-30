@@ -35,17 +35,21 @@ int fnf_audio_init(void)
     /* Enable loading an IOP module from an EE memory buffer. */
     sbv_patch_enable_lmb();
 
-    module_id = SifLoadModule("rom0:LIBSD", 0, NULL);
-    if (module_id < 0) return 0;
+    if (SifSearchModuleByName("libsd") < 0) {
+        module_id = SifLoadModule("rom0:LIBSD", 0, NULL);
+        if (module_id < 0) return 0;
+    }
 
-    module_id = SifExecModuleBuffer(
-        audsrv_irx,
-        size_audsrv_irx,
-        0,
-        NULL,
-        &module_result
-    );
-    if (module_id < 0 || module_result < 0) return 0;
+    if (SifSearchModuleByName("audsrv") < 0) {
+        module_id = SifExecModuleBuffer(
+            audsrv_irx,
+            size_audsrv_irx,
+            0,
+            NULL,
+            &module_result
+        );
+        if (module_id < 0 || module_result < 0) return 0;
+    }
 
     if (audsrv_init() != AUDSRV_ERR_NOERROR) return 0;
 
