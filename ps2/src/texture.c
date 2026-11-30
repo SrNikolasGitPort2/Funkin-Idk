@@ -114,6 +114,47 @@ int fnf_texture_load(GSGLOBAL *gs_global, const char *path, FnfTexture *texture)
     return 1;
 }
 
+void fnf_texture_draw_region(
+    GSGLOBAL *gs_global,
+    const FnfTexture *texture,
+    uint16_t source_x,
+    uint16_t source_y,
+    uint16_t source_width,
+    uint16_t source_height,
+    float x,
+    float y,
+    float width,
+    float height,
+    int z,
+    u64 color,
+    int flip_x
+)
+{
+    float u1;
+    float u2;
+
+    if (gs_global == NULL || texture == NULL || !texture->loaded) return;
+    if (source_width == 0 || source_height == 0) return;
+
+    u1 = (float)(flip_x ? source_x + source_width : source_x);
+    u2 = (float)(flip_x ? source_x : source_x + source_width);
+
+    gsKit_prim_sprite_texture(
+        gs_global,
+        (GSTEXTURE *)&texture->gs,
+        x,
+        y,
+        u1,
+        (float)source_y,
+        x + width,
+        y + height,
+        u2,
+        (float)(source_y + source_height),
+        z,
+        color
+    );
+}
+
 void fnf_texture_draw(
     GSGLOBAL *gs_global,
     const FnfTexture *texture,
@@ -125,20 +166,20 @@ void fnf_texture_draw(
     u64 color
 )
 {
-    if (gs_global == NULL || texture == NULL || !texture->loaded) return;
-
-    gsKit_prim_sprite_texture(
+    if (texture == NULL) return;
+    fnf_texture_draw_region(
         gs_global,
-        (GSTEXTURE *)&texture->gs,
+        texture,
+        texture->offset_x,
+        texture->offset_y,
+        texture->content_width,
+        texture->content_height,
         x,
         y,
-        (float)texture->offset_x,
-        (float)texture->offset_y,
-        x + width,
-        y + height,
-        (float)(texture->offset_x + texture->content_width),
-        (float)(texture->offset_y + texture->content_height),
+        width,
+        height,
         z,
-        color
+        color,
+        0
     );
 }
