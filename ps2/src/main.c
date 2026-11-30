@@ -128,6 +128,8 @@ int main(int argc, char *argv[])
             game_ready = 0;
             game_paused = 0;
             if (menu_ready) fnf_menu_cancel_game(&game_menu);
+            pressed = 0;
+            lane_mask = 0;
         }
 
         if (game_ready && !game_paused) {
