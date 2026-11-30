@@ -9,9 +9,11 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import sys
 
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from convert_texture import HEADER, convert_image
 
 
