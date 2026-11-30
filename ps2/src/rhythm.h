@@ -36,5 +36,6 @@ int fnf_rhythm_add_note(FnfRhythmState *state, uint64_t time_us, uint8_t lane);
 int fnf_rhythm_add_note_ex(FnfRhythmState *state, uint64_t time_us, uint8_t lane, uint32_t sustain_us);
 int fnf_rhythm_judge(FnfRhythmState *state, uint8_t lane, uint64_t now_us);
 void fnf_rhythm_update(FnfRhythmState *state, uint64_t now_us, uint8_t held_lanes);
+void fnf_rhythm_autoplay(FnfRhythmState *state, uint64_t now_us);
 
 #endif
