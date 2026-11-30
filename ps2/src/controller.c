@@ -14,7 +14,7 @@ static int pad_ready;
 int fnf_pad_init(void)
 {
     pad_ready = 0;
-    previous_buttons = 0xFFFF;
+    previous_buttons = 0;
 
     if (padInit(0) <= 0) return 0;
     if (!padPortOpen(0, 0, pad_dma_buffer)) return 0;
