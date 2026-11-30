@@ -1,7 +1,7 @@
 include $(PS2SDK)/samples/Makefile.pref
 
 EE_BIN = build/funkin-ps2.elf
-EE_OBJS = src/main.o src/rhythm.o src/chart.o src/controller.o src/video.o src/texture.o src/character.o src/audio.o src/game.o src/filesystem.o src/embedded_irx.o
+EE_OBJS = src/main.o src/rhythm.o src/chart.o src/controller.o src/video.o src/texture.o src/character.o src/stage.o src/audio.o src/game.o src/filesystem.o src/embedded_irx.o
 
 EE_CFLAGS += -DNEWLIB_PORT_AWARE
 EE_INCS += -I$(PS2DEV)/gsKit/include -I$(PS2SDK)/ports/include
