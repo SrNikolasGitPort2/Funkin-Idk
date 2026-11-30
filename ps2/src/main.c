@@ -8,10 +8,12 @@
 #include <debug.h>
 #include <kernel.h>
 
+#include "controller.h"
 #include "rhythm.h"
 
 int main(int argc, char *argv[])
 {
+    int pad_ready;
     (void)argc;
     (void)argv;
 
@@ -24,9 +26,11 @@ int main(int argc, char *argv[])
     scr_printf("---------------------------------\n");
     scr_printf("Native PS2 runtime bootstrap\n\n");
     scr_printf("Target: PlayStation 2 / PCSX2\n");
-    scr_printf("Video backend: pending GS integration\n");
+    scr_printf("Video backend: debug console (GS renderer pending)\n");
     scr_printf("Audio backend: pending SPU2 integration\n");
-    scr_printf("Input backend: pending DualShock 2 integration\n\n");
+
+    pad_ready = fnf_pad_init();
+    scr_printf("DualShock 2: %s\n", pad_ready ? "initialized" : "not detected");
 
     {
         FnfRhythmState state;
@@ -35,12 +39,23 @@ int main(int argc, char *argv[])
         scr_printf("Chart notes: %d\n", state.note_count);
     }
 
-    scr_printf("\nBOOT TEST SCREEN - NOT A FINISHED GAME\n");
-    scr_printf("Next: GS video, pad input, SPU2 audio.\n");
+    scr_printf("\nBOOT TEST - NOT A FINISHED GAME\n");
+    scr_printf("Press D-pad / CROSS / CIRCLE / START.\n");
+    scr_printf("Controller events will appear below.\n\n");
 
     for (;;) {
-        /* Keep the diagnostic screen alive without busy game logic. */
-        SleepThread();
+        uint16_t pressed = fnf_pad_poll();
+
+        if (pressed & FNF_PAD_LEFT)     scr_printf("D-pad LEFT\n");
+        if (pressed & FNF_PAD_DOWN)     scr_printf("D-pad DOWN\n");
+        if (pressed & FNF_PAD_UP)       scr_printf("D-pad UP\n");
+        if (pressed & FNF_PAD_RIGHT)    scr_printf("D-pad RIGHT\n");
+        if (pressed & FNF_PAD_CROSS)    scr_printf("CROSS\n");
+        if (pressed & FNF_PAD_CIRCLE)   scr_printf("CIRCLE\n");
+        if (pressed & FNF_PAD_START)    scr_printf("START\n");
+        if (pressed & FNF_PAD_SELECT)   scr_printf("SELECT\n");
+
+        DelayThread(10000);
     }
 
     return 0;
