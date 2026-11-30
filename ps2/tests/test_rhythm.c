@@ -27,8 +27,24 @@ int main(void)
     assert(state.score == 400);
 
     assert(fnf_rhythm_add_note(&state, 3000000, 2));
-    fnf_rhythm_update(&state, 3135001);
+    fnf_rhythm_update(&state, 3135001, 0);
     assert(state.misses == 1);
+    assert(state.combo == 0);
+
+    /* Hold note completes only when the player keeps the lane held to its tail. */
+    assert(fnf_rhythm_add_note_ex(&state, 4000000, 2, 500000));
+    assert(fnf_rhythm_judge(&state, 2, 4010000) == 4);
+    fnf_rhythm_update(&state, 4200000, (1u << 2));
+    assert(state.holds_completed == 0);
+    fnf_rhythm_update(&state, 4500001, (1u << 2));
+    assert(state.holds_completed == 1);
+    assert(state.score == 700);
+
+    /* Releasing a hold early breaks combo and counts a miss. */
+    assert(fnf_rhythm_add_note_ex(&state, 5000000, 3, 500000));
+    assert(fnf_rhythm_judge(&state, 3, 5010000) == 4);
+    fnf_rhythm_update(&state, 5100000, 0);
+    assert(state.misses == 2);
     assert(state.combo == 0);
 
     puts("PS2 rhythm core tests: PASS");
