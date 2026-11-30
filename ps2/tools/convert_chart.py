@@ -56,7 +56,9 @@ def convert(metadata: dict[str, Any], chart: dict[str, Any], difficulty: str) ->
         bpm = float(item.get("bpm", 0))
         if not math.isfinite(bpm) or bpm <= 0:
             raise ValueError(f"timeChanges[{index}].bpm must be positive")
-        numerator = int(item.get("n", 4))
+        beat_times = item.get("bt", [])
+        inferred_numerator = len(beat_times) if isinstance(beat_times, list) and beat_times else 4
+        numerator = int(item.get("n", inferred_numerator))
         denominator = int(item.get("d", 4))
         if numerator < 1 or denominator < 1:
             raise ValueError(f"timeChanges[{index}] has an invalid time signature")
