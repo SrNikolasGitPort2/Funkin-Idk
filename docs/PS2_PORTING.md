@@ -75,7 +75,8 @@ A 60 FPS target is a performance objective, not a claim of achieved performance.
 - [ ] Stable timer/audio clock.
 - [x] SPU2 audsrv initialization and PCM streaming worker.
 - [ ] Verify SPU2 audio output and music streaming on PCSX2 and hardware.
-- [ ] Filesystem and asset loading.
+- [x] fileXio/USB mass-storage module initialization.
+- [ ] Validate filesystem and asset loading on real devices.
 - [ ] Texture/font/audio conversion tools.
 
 ### P2 — Gameplay
