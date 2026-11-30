@@ -9,9 +9,11 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import sys
 
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from convert_texture import convert_image
 
 
@@ -165,7 +167,7 @@ def convert_character(input_root: Path, output_root: Path, character_id: str) ->
             for frame_index in range(label["start"], label["start"] + label["duration"]):
                 location = record["frames"].get(str(frame_index))
                 if location is not None:
-                    frame_list.append(location)
+                    frame_list.append({**location, "atlas": location["atlas"] + record["atlasBase"]})
 
         animations.append({
             "name": animation.get("name", ""),
