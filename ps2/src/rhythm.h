@@ -29,6 +29,7 @@ typedef struct {
     uint32_t goods;
     uint32_t perfects;
     uint32_t holds_completed;
+    uint16_t health;
 } FnfRhythmState;
 
 void fnf_rhythm_init(FnfRhythmState *state);
