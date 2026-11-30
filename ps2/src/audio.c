@@ -31,6 +31,9 @@ static char audio_path[256];
 static ee_thread_t audio_thread;
 static unsigned char audio_thread_stack[8192] __attribute__((aligned(16)));
 static uint64_t submitted_bytes;
+static uint64_t audio_start_offset_us;
+static uint64_t audio_paused_time_us;
+static int audio_paused;
 static unsigned char pcm_buffer[FNF_AUDIO_CHUNK_BYTES] __attribute__((aligned(64)));
 
 int fnf_audio_init(void)
@@ -84,15 +87,22 @@ int fnf_audio_init(void)
     return 1;
 }
 
-int fnf_audio_stream_pcm_file(const char *path)
+int fnf_audio_stream_pcm_file(const char *path, uint64_t start_offset_us)
 {
     FILE *file;
 
     if (!audio_ready || path == NULL) return 0;
+    uint64_t start_offset_bytes;
     audsrv_stop_audio();
-    submitted_bytes = 0;
+    start_offset_bytes = (start_offset_us * (uint64_t)FNF_AUDIO_BYTES_PER_SECOND) / 1000000ull;
+    start_offset_bytes -= start_offset_bytes % (FNF_AUDIO_CHANNELS * FNF_AUDIO_BYTES_PER_SAMPLE);
+    submitted_bytes = start_offset_bytes;
     file = fopen(path, "rb");
     if (file == NULL) return 0;
+    if (start_offset_bytes > 0 && fseek(file, (long)start_offset_bytes, SEEK_SET) != 0) {
+        fclose(file);
+        return 0;
+    }
 
     for (;;) {
         size_t bytes_read;
@@ -138,13 +148,13 @@ int fnf_audio_stream_pcm_file(const char *path)
 static void fnf_audio_worker(void *arg)
 {
     (void)arg;
-    audio_stream_result = fnf_audio_stream_pcm_file(audio_path);
+    audio_stream_result = fnf_audio_stream_pcm_file(audio_path, audio_start_offset_us);
     audio_thread_running = 0;
     SignalSema(audio_done_sema);
     ExitThread();
 }
 
-int fnf_audio_play_async(const char *path)
+int fnf_audio_play_async_from(const char *path, uint64_t start_offset_us)
 {
     size_t length;
 
@@ -155,6 +165,7 @@ int fnf_audio_play_async(const char *path)
     if (length == 0 || length >= sizeof(audio_path)) return 0;
 
     memcpy(audio_path, path, length + 1);
+    audio_start_offset_us = start_offset_us;
     audio_thread.func = fnf_audio_worker;
     audio_thread.stack = audio_thread_stack;
     audio_thread.stack_size = sizeof(audio_thread_stack);
@@ -176,6 +187,11 @@ int fnf_audio_play_async(const char *path)
     return 1;
 }
 
+int fnf_audio_play_async(const char *path)
+{
+    return fnf_audio_play_async_from(path, 0);
+}
+
 void fnf_audio_stop(void)
 {
     ee_thread_status_t thread_status;
@@ -193,11 +209,38 @@ void fnf_audio_stop(void)
     audio_thread_running = 0;
     submitted_bytes = 0;
     audio_stop_requested = 0;
+    audio_paused = 0;
+}
+
+int fnf_audio_pause(void)
+{
+    if (!audio_ready || audio_paused || audio_thread_id < 0) return 0;
+    audio_paused_time_us = fnf_audio_get_time_us();
+    fnf_audio_stop();
+    audio_paused = 1;
+    return 1;
+}
+
+int fnf_audio_resume(void)
+{
+    char resume_path[sizeof(audio_path)];
+    uint64_t resume_time;
+    if (!audio_ready || !audio_paused) return 0;
+    memcpy(resume_path, audio_path, sizeof(resume_path));
+    resume_path[sizeof(resume_path) - 1] = '\0';
+    resume_time = audio_paused_time_us;
+    audio_paused = 0;
+    return fnf_audio_play_async_from(resume_path, resume_time);
+}
+
+int fnf_audio_is_paused(void)
+{
+    return audio_paused;
 }
 
 int fnf_audio_is_playing(void)
 {
-    return audio_thread_running;
+    return audio_thread_running && !audio_paused;
 }
 
 int fnf_audio_last_result(void)
@@ -210,6 +253,7 @@ uint64_t fnf_audio_get_time_us(void)
     int queued;
 
     if (!audio_ready) return 0;
+    if (audio_paused) return audio_paused_time_us;
     queued = audsrv_queued();
     if (queued < 0) return 0;
     if ((uint64_t)queued > submitted_bytes) return 0;
