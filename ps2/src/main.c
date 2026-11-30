@@ -6,6 +6,7 @@
  * Menu mode reads catalogs and song packages from mass:/FNF.
  */
 #include <sifrpc.h>
+#include <stdio.h>
 
 #include "audio.h"
 #include "character.h"
@@ -32,18 +33,22 @@ static void play_idle_or_first(FnfCharacter *character)
 
 static void load_default_menu_assets(GSGLOBAL *gs)
 {
+    char path[128];
     if (gs == 0) return;
 
     /* Optional converted assets; gameplay remains usable if a package is absent. */
-    if (!game_stage.loaded) {
-        (void)fnf_stage_load(gs, "mass:/FNF/stages/mainStage", &game_stage);
+    if (!game_stage.loaded &&
+        snprintf(path, sizeof(path), "%s/stages/mainStage", game_menu.asset_root) < (int)sizeof(path)) {
+        (void)fnf_stage_load(gs, path, &game_stage);
     }
     if (!player_character.loaded &&
-        fnf_character_load(gs, "mass:/FNF/characters/bf", &player_character)) {
+        snprintf(path, sizeof(path), "%s/characters/bf", game_menu.asset_root) < (int)sizeof(path) &&
+        fnf_character_load(gs, path, &player_character)) {
         play_idle_or_first(&player_character);
     }
     if (!opponent_character.loaded &&
-        fnf_character_load(gs, "mass:/FNF/characters/dad", &opponent_character)) {
+        snprintf(path, sizeof(path), "%s/characters/dad", game_menu.asset_root) < (int)sizeof(path) &&
+        fnf_character_load(gs, path, &opponent_character)) {
         play_idle_or_first(&opponent_character);
     }
 }
@@ -79,11 +84,7 @@ int main(int argc, char *argv[])
         }
         game_ready = fnf_game_start(argv[1], argv[2]);
     } else {
-        fnf_menu_init(
-            &game_menu,
-            "mass:/FNF/songs/catalog.txt",
-            "mass:/FNF/weeks/catalog.txt"
-        );
+        fnf_menu_init_from_root(&game_menu);
         menu_ready = 1;
     }
 
