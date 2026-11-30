@@ -125,6 +125,7 @@ def convert_stage(input_root: Path, output_root: Path, stage_id: str) -> Path:
     raw_props = stage.get("props", [])
     frames = {}
     prop_sources = {}
+    prop_resize_scales = {}
 
     for index, prop in enumerate(raw_props):
         asset_path = str(prop.get("assetPath", ""))
@@ -133,8 +134,13 @@ def convert_stage(input_root: Path, output_root: Path, stage_id: str) -> Path:
         if source is not None:
             with Image.open(source) as image:
                 frame = image.convert("RGBA")
+                original_width, original_height = frame.size
                 frame.thumbnail((508, 508), resample=Image.Resampling.LANCZOS)
                 frames[frame_name] = frame
+                prop_resize_scales[index] = (
+                    original_width / frame.width,
+                    original_height / frame.height,
+                )
             prop_sources[index] = frame_name
 
     atlases, locations = pack_frames(frames, 512)
@@ -153,13 +159,15 @@ def convert_stage(input_root: Path, output_root: Path, stage_id: str) -> Path:
         if frame is None and asset_path:
             unresolved.append(asset_path)
 
+        base_scale = as_pair(prop.get("scale", [1, 1]), (1, 1))
+        resize_scale = prop_resize_scales.get(index, (1.0, 1.0))
         props.append({
             "name": prop.get("name", f"prop_{index}"),
             "assetPath": asset_path,
             "texture": atlas_files[frame["atlas"]] if frame is not None else None,
             "frame": frame,
             "position": prop.get("position", [0, 0]),
-            "scale": prop.get("scale", [1, 1]),
+            "scale": [base_scale[0] * resize_scale[0], base_scale[1] * resize_scale[1]],
             "scroll": prop.get("scroll", [1, 1]),
             "zIndex": prop.get("zIndex", index),
             "danceEvery": prop.get("danceEvery", 0),
