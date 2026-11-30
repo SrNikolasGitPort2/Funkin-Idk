@@ -157,8 +157,8 @@ def convert(metadata: dict[str, Any], chart: dict[str, Any], difficulty: str) ->
         for note in raw_notes
         if isinstance(note, dict) and note.get("k")
     })
-    if any(len(kind.encode("utf-8")) > 255 for kind in kinds):
-        raise ValueError("A note kind name exceeds the 255-byte format limit")
+    if any(len(kind.encode("utf-8")) >= 64 for kind in kinds):
+        raise ValueError("A note kind name exceeds the 63-byte runtime limit")
     kind_ids = {name: index + 1 for index, name in enumerate(kinds)}
 
     notes: list[tuple[int, int, int, int, int]] = []
