@@ -43,6 +43,7 @@ typedef struct FNF_PACKED {
     uint16_t y;
     uint16_t width;
     uint16_t height;
+    uint16_t reserved;
     float position_x;
     float position_y;
     float scale_x;
