@@ -89,6 +89,22 @@ The current ELF expects:
 
 Without both arguments it displays the diagnostic scene. The filesystem layer initializes fileXio and USB mass-storage support; the exact path syntax depends on the launcher and mounted device (for example, a `mass:` path on a USB setup).
 
+## Convert original FNF assets
+
+After initializing the repository's `assets` submodule, batch-convert selected artwork:
+
+```sh
+python3 ps2/tools/convert_assets.py --input assets --output ps2/assets
+```
+
+To pack one character's sprite frames into PS2-sized atlases and export its animation manifest:
+
+```sh
+python3 ps2/tools/convert_character.py bf --input assets --output ps2/assets
+```
+
+The character converter reads the upstream character definition, TexturePacker sprite map and animation timeline. It repacks individual frames into 512x512 textures and writes a `character.json` manifest. The native runtime still needs the character-manifest/animation player before these converted characters appear in-game.
+
 ## Performance direction
 
 - Keep song loading bounded; never load the full song library into RAM.
