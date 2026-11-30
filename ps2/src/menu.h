@@ -21,6 +21,7 @@ typedef struct {
     char id[48];
     char name[64];
     char difficulties[FNF_MENU_MAX_DIFFICULTIES][16];
+    uint32_t best_scores[FNF_MENU_MAX_DIFFICULTIES];
     uint8_t difficulty_count;
 } FnfMenuSong;
 
@@ -47,6 +48,9 @@ typedef struct {
     uint32_t result_combo;
     uint8_t result_accuracy;
     uint8_t result_health;
+    uint8_t result_new_best;
+    uint16_t current_song_index;
+    uint8_t current_difficulty_index;
     uint8_t volume;
     char asset_root[32];
     FnfMenuSong songs[FNF_MENU_MAX_SONGS];
