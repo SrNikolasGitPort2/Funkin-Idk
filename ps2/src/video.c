@@ -71,40 +71,41 @@ void fnf_video_draw_boot_screen(uint8_t active_lane_mask)
     gsKit_queue_reset(gs_global->Per_Queue);
 }
 
-void fnf_video_draw_game(const FnfRhythmState *state, uint64_t now_us, uint8_t active_lane_mask)
+static void fnf_video_draw_strumline(
+    const FnfRhythmState *state,
+    uint64_t now_us,
+    float group_left,
+    float lane_width,
+    float gap,
+    u64 note_color,
+    u64 hold_color,
+    u64 active_color,
+    uint8_t active_lane_mask,
+    int is_player
+)
 {
-    static const u64 black = GS_SETREG_RGBAQ(4, 4, 8, 0x80, 0);
-    static const u64 panel = GS_SETREG_RGBAQ(24, 24, 36, 0x80, 0);
-    static const u64 lane_a = GS_SETREG_RGBAQ(36, 40, 58, 0x80, 0);
-    static const u64 lane_b = GS_SETREG_RGBAQ(27, 30, 46, 0x80, 0);
-    static const u64 receptor = GS_SETREG_RGBAQ(230, 230, 245, 0x80, 0);
-    static const u64 accent = GS_SETREG_RGBAQ(70, 190, 255, 0x80, 0);
-    static const u64 note_color = GS_SETREG_RGBAQ(90, 205, 255, 0x80, 0);
-    static const u64 hold_color = GS_SETREG_RGBAQ(55, 130, 190, 0x80, 0);
     int lane;
     uint16_t i;
-    float left = 160.0f;
-    float lane_width = 72.0f;
-    float gap = 8.0f;
+    static const u64 receptor = GS_SETREG_RGBAQ(230, 230, 245, 0x80, 0);
+    static const u64 lane_a = GS_SETREG_RGBAQ(36, 40, 58, 0x80, 0);
+    static const u64 lane_b = GS_SETREG_RGBAQ(27, 30, 46, 0x80, 0);
 
-    if (gs_global == 0 || state == 0) return;
+    for (lane = 0; lane < FNF_PS2_LANES; ++lane) {
+        float x1 = group_left + (lane_width + gap) * (float)lane;
+        u64 receptor_color = (is_player && (active_lane_mask & (1u << lane)))
+            ? active_color
+            : receptor;
 
-    gsKit_clear(gs_global, black);
-    gsKit_prim_sprite(gs_global, 112.0f, 28.0f, 528.0f, 440.0f, 1, panel);
-
-    for (lane = 0; lane < 4; ++lane) {
-        float x1 = left + (lane_width + gap) * (float)lane;
-        u64 lane_color = (lane & 1) ? lane_b : lane_a;
-        u64 receptor_color = (active_lane_mask & (1u << lane)) ? accent : receptor;
-
-        gsKit_prim_sprite(gs_global, x1, 56.0f, x1 + lane_width, 430.0f, 2, lane_color);
-        gsKit_prim_sprite(gs_global, x1 + 7.0f, 82.0f,
-                          x1 + lane_width - 7.0f, 90.0f, 3, accent);
-        gsKit_prim_sprite(gs_global, x1 + 10.0f, 360.0f,
-                          x1 + lane_width - 10.0f, 366.0f, 3, receptor_color);
+        gsKit_prim_sprite(gs_global, x1, 56.0f, x1 + lane_width, 430.0f, 2,
+                          (lane & 1) ? lane_b : lane_a);
+        gsKit_prim_sprite(gs_global, x1 + 4.0f, 82.0f,
+                          x1 + lane_width - 4.0f, 90.0f, 3, receptor_color);
+        gsKit_prim_sprite(gs_global, x1 + 7.0f, 360.0f,
+                          x1 + lane_width - 7.0f, 366.0f, 3, receptor_color);
     }
 
-    /* Draw only unjudged notes within the visible 1.25-second approach window. */
+    if (state == 0) return;
+
     for (i = 0; i < state->note_count; ++i) {
         const FnfPs2Note *note = &state->notes[i];
         int64_t delta_us;
@@ -116,16 +117,52 @@ void fnf_video_draw_game(const FnfRhythmState *state, uint64_t now_us, uint8_t a
         if (delta_us > 1250000 || delta_us < -FNF_PS2_BAD_WINDOW_US) continue;
 
         y = 360.0f - ((float)delta_us * 0.00024f);
-        x = left + (lane_width + gap) * (float)note->lane;
+        x = group_left + (lane_width + gap) * (float)note->lane;
+
         if (note->sustain_us > 0) {
             float hold_height = (float)note->sustain_us * 0.00024f;
             if (hold_height > 320.0f) hold_height = 320.0f;
-            gsKit_prim_sprite(gs_global, x + 24.0f, y - hold_height,
-                              x + 48.0f, y + 2.0f, 3, note->holding ? accent : hold_color);
+            gsKit_prim_sprite(gs_global, x + 14.0f, y - hold_height,
+                              x + lane_width - 14.0f, y + 2.0f, 3,
+                              note->holding ? active_color : hold_color);
         }
-        gsKit_prim_sprite(gs_global, x + 10.0f, y - 8.0f,
-                          x + lane_width - 10.0f, y + 8.0f, 4, note_color);
+
+        gsKit_prim_sprite(gs_global, x + 7.0f, y - 8.0f,
+                          x + lane_width - 7.0f, y + 8.0f, 4, note_color);
     }
+}
+
+void fnf_video_draw_game(
+    const FnfRhythmState *player,
+    const FnfRhythmState *opponent,
+    uint64_t now_us,
+    uint8_t active_lane_mask
+)
+{
+    static const u64 black = GS_SETREG_RGBAQ(4, 4, 8, 0x80, 0);
+    static const u64 panel = GS_SETREG_RGBAQ(24, 24, 36, 0x80, 0);
+    static const u64 player_note = GS_SETREG_RGBAQ(90, 205, 255, 0x80, 0);
+    static const u64 opponent_note = GS_SETREG_RGBAQ(255, 150, 100, 0x80, 0);
+    static const u64 hold_color = GS_SETREG_RGBAQ(55, 130, 190, 0x80, 0);
+    static const u64 active_color = GS_SETREG_RGBAQ(70, 190, 255, 0x80, 0);
+    const float lane_width = 42.0f;
+    const float gap = 4.0f;
+    const float opponent_left = 124.0f;
+    const float player_left = 324.0f;
+
+    if (gs_global == 0) return;
+
+    gsKit_clear(gs_global, black);
+    gsKit_prim_sprite(gs_global, 104.0f, 28.0f, 536.0f, 440.0f, 1, panel);
+
+    fnf_video_draw_strumline(
+        opponent, now_us, opponent_left, lane_width, gap,
+        opponent_note, hold_color, active_color, 0, 0
+    );
+    fnf_video_draw_strumline(
+        player, now_us, player_left, lane_width, gap,
+        player_note, hold_color, active_color, active_lane_mask, 1
+    );
 
     gsKit_sync_flip(gs_global);
     gsKit_queue_exec(gs_global);
