@@ -47,6 +47,7 @@ typedef struct {
     uint32_t result_combo;
     uint8_t result_accuracy;
     uint8_t result_health;
+    char asset_root[32];
     FnfMenuSong songs[FNF_MENU_MAX_SONGS];
     FnfMenuWeek weeks[FNF_MENU_MAX_WEEKS];
 } FnfMenuState;
@@ -57,6 +58,7 @@ typedef struct {
 } FnfMenuLaunch;
 
 void fnf_menu_init(FnfMenuState *menu, const char *song_catalog, const char *week_catalog);
+void fnf_menu_init_from_root(FnfMenuState *menu);
 void fnf_menu_set_results(FnfMenuState *menu, uint32_t score, uint32_t misses, uint32_t combo, uint32_t hits, uint16_t health);
 int fnf_menu_update(FnfMenuState *menu, uint16_t pressed_buttons, FnfMenuLaunch *launch);
 int fnf_menu_song_finished(FnfMenuState *menu, FnfMenuLaunch *launch);
