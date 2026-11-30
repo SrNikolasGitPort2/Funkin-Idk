@@ -15,8 +15,8 @@ The original project is the gameplay/content reference. The PS2 port uses a sepa
 - PS2SDK ELF Makefile and bootstrap entry point.
 - gsKit initialization and a simple four-lane GS test scene.
 - DualShock 2 polling through `libpad`.
-- Four-lane note judgement/scoring core using microsecond timestamps.
-- Initial gameplay loop connected to chart loading, audio clock, DualShock lane presses and GS falling-note rendering.
+- Four-lane note judgement/scoring core using microsecond timestamps and sustain holds.
+- Initial gameplay loop connected to chart loading, audio clock, DualShock lane presses, sustain judgement, opponent autoplay and GS rendering for both strumlines.
 - Host chart converter for modern FNF chart JSON, including BPM changes, note data, sustains and note-kind labels.
 - Host tests and GitHub Actions jobs for the portable core and PS2 ELF build.
 
@@ -82,7 +82,8 @@ A 60 FPS target is a performance objective, not a claim of achieved performance.
 ### P2 — Gameplay
 - [x] Binary chart loader.
 - [x] Basic falling notes, four-lane hit windows and misses.
-- [ ] Sustain holds, opponent strumline and full scoring/health presentation.
+- [x] Sustain hold judgement and opponent strumline autoplay/rendering.
+- [ ] Full scoring/health presentation.
 - [ ] Score, combo, health and pause/resume.
 - [ ] Audio/video synchronization and latency calibration.
 
