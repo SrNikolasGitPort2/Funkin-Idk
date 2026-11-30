@@ -59,6 +59,7 @@ int main(int argc, char *argv[])
     int pad_ready;
     int audio_ready;
     int game_ready = 0;
+    int game_paused = 0;
     int menu_ready = 0;
     GSGLOBAL *gs;
 
@@ -101,6 +102,7 @@ int main(int argc, char *argv[])
             const FnfRhythmState *result = fnf_game_rhythm_state();
             fnf_audio_stop();
             game_ready = 0;
+            game_paused = 0;
             if (menu_ready && result != 0) {
                 fnf_menu_set_results(
                     &game_menu,
@@ -113,7 +115,22 @@ int main(int argc, char *argv[])
             }
         }
 
-        if (game_ready) {
+        if (game_ready && (pressed & FNF_PAD_START)) {
+            if (game_paused) {
+                if (fnf_audio_resume()) game_paused = 0;
+            } else if (fnf_audio_pause()) {
+                game_paused = 1;
+            }
+        }
+
+        if (game_ready && game_paused && (pressed & FNF_PAD_CIRCLE)) {
+            fnf_audio_stop();
+            game_ready = 0;
+            game_paused = 0;
+            if (menu_ready) fnf_menu_cancel_game(&game_menu);
+        }
+
+        if (game_ready && !game_paused) {
             uint64_t now_us = fnf_audio_get_time_us();
             uint8_t held_mask = pad_ready ? fnf_pad_get_held_lanes() : 0;
             float camera_offset_x;
@@ -136,6 +153,8 @@ int main(int argc, char *argv[])
                 now_us,
                 lane_mask
             );
+        } else if (game_ready && game_paused) {
+            fnf_video_draw_pause();
         } else if (menu_ready) {
             if (fnf_menu_update(&game_menu, pressed, &menu_launch)) {
                 load_default_menu_assets(gs);
@@ -143,6 +162,7 @@ int main(int argc, char *argv[])
                 play_idle_or_first(&opponent_character);
                 if (audio_ready) {
                     game_ready = fnf_game_start(menu_launch.chart_path, menu_launch.audio_path);
+                    game_paused = 0;
                 }
             }
             fnf_video_draw_menu(&game_menu);
