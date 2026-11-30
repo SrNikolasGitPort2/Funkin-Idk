@@ -322,4 +322,5 @@ void fnf_menu_init_from_root(FnfMenuState *menu)
         load_weeks(menu, week_catalog);
         if (menu->song_count > 0 || menu->week_count > 0) return;
     }
+    copy_field(menu->asset_root, sizeof(menu->asset_root), roots[0]);
 }
