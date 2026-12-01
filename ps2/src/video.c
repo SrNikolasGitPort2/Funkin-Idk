@@ -278,6 +278,7 @@ void fnf_video_draw_game(
     const FnfRhythmState *opponent,
     const FnfCharacter *player_character,
     const FnfCharacter *opponent_character,
+    const FnfCharacter *girlfriend_character,
     const FnfStage *stage,
     uint8_t camera_focus,
     float camera_zoom,
@@ -329,13 +330,27 @@ void fnf_video_draw_game(
                                GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0));
         }
     }
+    if (girlfriend_character != 0 && girlfriend_character->loaded) {
+        if (stage != 0 && stage->loaded) {
+            fnf_character_draw(
+                gs_global, girlfriend_character,
+                fnf_video_zoom_x((stage->gf_x - camera_x) * 0.5f, stage->camera_zoom * camera_zoom),
+                fnf_video_zoom_y((stage->gf_y - camera_y) * 0.5f + 44.0f, stage->camera_zoom * camera_zoom),
+                0.5f * stage->camera_zoom * camera_zoom, 1,
+                GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0)
+            );
+        } else {
+            fnf_character_draw(gs_global, girlfriend_character, 286.0f, 250.0f, 0.25f, 1,
+                               GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0));
+        }
+    }
     if (player_character != 0 && player_character->loaded) {
         if (stage != 0 && stage->loaded) {
             fnf_character_draw(
                 gs_global, player_character,
-                (stage->bf_x - camera_x) * 0.5f,
-                (stage->bf_y - camera_y) * 0.5f + 44.0f,
-                0.5f * stage->camera_zoom, 1,
+                fnf_video_zoom_x((stage->bf_x - camera_x) * 0.5f, stage->camera_zoom * camera_zoom),
+                fnf_video_zoom_y((stage->bf_y - camera_y) * 0.5f + 44.0f, stage->camera_zoom * camera_zoom),
+                0.5f * stage->camera_zoom * camera_zoom, 1,
                 GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0)
             );
         } else {
