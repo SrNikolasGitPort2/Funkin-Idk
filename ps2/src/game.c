@@ -204,6 +204,11 @@ static void fnf_game_process_events(
                 }
                 break;
 
+            case 5: /* Camera Follow Pos: update follow offsets without changing focus. */
+                camera_offset_x = event->value1;
+                camera_offset_y = event->value2;
+                break;
+
             default:
                 /* Unknown events remain in the chart but are safely ignored. */
                 break;
