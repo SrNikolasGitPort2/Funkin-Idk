@@ -415,7 +415,7 @@ int fnf_menu_song_finished(FnfMenuState *menu, FnfMenuLaunch *launch)
 
 void fnf_menu_init_from_root(FnfMenuState *menu)
 {
-    static const char *roots[] = {"mass:/FNF", "cdrom0:/FNF", "host:FNF"};
+    static const char *roots[] = {"cdrom0:/FNF", "mass:/FNF", "host:FNF"};
     size_t i;
 
     if (menu == 0) return;
