@@ -212,7 +212,7 @@ int main(int argc, char *argv[])
             }
             fnf_video_draw_menu(&game_menu);
         } else {
-            fnf_video_draw_boot_screen(lane_mask);
+            fnf_video_draw_loading(100, "GAME NOT READY");
         }
     }
 
