@@ -11,6 +11,9 @@ Use the ELF and matching `FNF-test-assets.zip` from the same successful GitHub A
 
 ## PCSX2 first boot
 
+- [ ] Mount `Funkin-PS2-V1.iso` as a DVD image and boot it directly (this checks `SYSTEM.CNF` and `FUNKIN.ELF`).
+- [ ] Separately test the ELF with USB/host assets to isolate optical-disc versus filesystem problems.
+
 - [ ] Launch `funkin-ps2.elf`.
 - [ ] Confirm the main menu appears without a black screen or freeze.
 - [ ] Confirm Freeplay lists `PS2 Test Tone`.
@@ -24,6 +27,8 @@ Use the ELF and matching `FNF-test-assets.zip` from the same successful GitHub A
 - [ ] Open Options, change volume, leave and re-enter to check persistence.
 
 ## Physical PS2
+
+- [ ] Burn the ISO to suitable DVD media or use the user's optical-disc loading method and confirm the PS2 starts `FUNKIN.ELF` from `SYSTEM.CNF`.
 
 Repeat the same checks on real hardware with the ELF launched by the user's homebrew method and the USB device mounted. Record the console model, video mode, launcher, USB format and any compatibility modules used.
 
