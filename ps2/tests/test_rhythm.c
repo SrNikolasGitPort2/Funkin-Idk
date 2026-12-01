@@ -61,6 +61,20 @@ int main(void)
     assert(state.judged_count == 6);
     assert(state.misses == 2);
 
+    /* Hurt Notes are red, damage on hit, and reward a successful dodge. */
+    assert(fnf_rhythm_add_note_kind(&state, 7000000, 0, 0, FNF_PS2_NOTE_HURT));
+    fnf_rhythm_update(&state, 7135001, 0);
+    assert(state.hurt_dodges == 1);
+    assert(state.misses == 2);
+    assert(state.score == 800);
+    assert(state.health == 330);
+
+    assert(fnf_rhythm_add_note_kind(&state, 8000000, 1, 0, FNF_PS2_NOTE_HURT));
+    assert(fnf_rhythm_judge(&state, 1, 8000000) == 5);
+    assert(state.hurt_hits == 1);
+    assert(state.misses == 3);
+    assert(state.health == 180);
+
     puts("PS2 rhythm core tests: PASS");
     return 0;
 }
