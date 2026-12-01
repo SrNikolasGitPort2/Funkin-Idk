@@ -117,7 +117,7 @@ def convert_stage(input_root: Path, output_root: Path, stage_id: str) -> Path:
     if not stage_path.is_file():
         raise FileNotFoundError(f"stage definition not found: {stage_path}")
 
-    stage = json.loads(stage_path.read_text(encoding="utf-8"))
+    stage = json.loads(stage_path.read_text(encoding="utf-8-sig"))
     directory = str(stage.get("directory", ""))
     output_dir = output_root / "stages" / stage_id
     output_dir.mkdir(parents=True, exist_ok=True)
