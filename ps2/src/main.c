@@ -33,18 +33,9 @@ static void play_idle_or_first(FnfCharacter *character)
     }
 }
 
-/* Boot progress boxes: 1 video, 2 filesystem, 3 pad, 4 audio, 5 menu/assets. state: 1 ok, 0 failed, -1 not reached yet. */
-static void show_boot_state(int filesystem, int pad, int audio, int menu)
+static void show_loading(int percent, const char *status)
 {
-    const int states[4] = {filesystem, pad, audio, menu};
-    uint8_t done = 0x01;
-    uint8_t failed = 0;
-    int i;
-    for (i = 0; i < 4; ++i) {
-        if (states[i] > 0) done |= (uint8_t)(0x02u << i);
-        else if (states[i] == 0) failed |= (uint8_t)(0x02u << i);
-    }
-    fnf_video_draw_boot_progress(done, failed);
+    fnf_video_draw_loading(percent, status);
 }
 
 static void load_default_menu_assets(GSGLOBAL *gs)
@@ -52,21 +43,28 @@ static void load_default_menu_assets(GSGLOBAL *gs)
     char path[128];
     if (gs == 0) return;
 
-    /* Optional converted assets; gameplay remains usable if a package is absent. */
+    /* Load the core menu cast before entering the title/menu flow. */
+    show_loading(58, "LOADING STAGE");
     if (!game_stage.loaded &&
         snprintf(path, sizeof(path), "%s/stages/mainStage", game_menu.asset_root) < (int)sizeof(path)) {
         (void)fnf_stage_load(gs, path, &game_stage);
     }
+
+    show_loading(70, "LOADING BOYFRIEND");
     if (!player_character.loaded &&
         snprintf(path, sizeof(path), "%s/characters/bf", game_menu.asset_root) < (int)sizeof(path) &&
         fnf_character_load(gs, path, &player_character)) {
         play_idle_or_first(&player_character);
     }
+
+    show_loading(82, "LOADING OPPONENT");
     if (!opponent_character.loaded &&
         snprintf(path, sizeof(path), "%s/characters/dad", game_menu.asset_root) < (int)sizeof(path) &&
         fnf_character_load(gs, path, &opponent_character)) {
         play_idle_or_first(&opponent_character);
     }
+
+    show_loading(94, "LOADING GIRLFRIEND");
     if (!girlfriend_character.loaded &&
         snprintf(path, sizeof(path), "%s/characters/gf", game_menu.asset_root) < (int)sizeof(path) &&
         fnf_character_load(gs, path, &girlfriend_character)) {
@@ -96,14 +94,14 @@ int main(int argc, char *argv[])
         for (;;) { }
     }
     gs = fnf_video_get_global();
-    show_boot_state(-1, -1, -1, -1);
+    show_loading(5, "STARTING VIDEO");
 
     filesystem_ready = fnf_filesystem_init(argc > 0 ? argv[0] : 0);
-    show_boot_state(filesystem_ready, -1, -1, -1);
+    show_loading(20, filesystem_ready ? "CHECKING FILE SYSTEM" : "FILE SYSTEM ERROR");
     pad_ready = fnf_pad_init();
-    show_boot_state(filesystem_ready, pad_ready, -1, -1);
+    show_loading(28, pad_ready ? "CONTROLLER READY" : "CONTROLLER UNAVAILABLE");
     audio_ready = fnf_audio_init();
-    show_boot_state(filesystem_ready, pad_ready, audio_ready, -1);
+    show_loading(36, audio_ready ? "AUDIO READY" : "AUDIO UNAVAILABLE");
 
     if (argc >= 3 && filesystem_ready && audio_ready) {
         if (argc >= 6 && fnf_stage_load(gs, argv[5], &game_stage)) {
@@ -120,10 +118,12 @@ int main(int argc, char *argv[])
         }
         game_ready = fnf_game_start(argv[1], argv[2]);
     } else {
+        show_loading(46, "READING SONG CATALOG");
         fnf_menu_set_booted_from_disc(fnf_filesystem_booted_from_disc());
         fnf_menu_init_from_root(&game_menu);
+        load_default_menu_assets(gs);
+        show_loading(100, "ASSETS READY");
         menu_ready = 1;
-        show_boot_state(filesystem_ready, pad_ready, audio_ready, 1);
     }
 
     for (;;) {
