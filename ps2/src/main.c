@@ -151,6 +151,7 @@ int main(int argc, char *argv[])
             fnf_game_update(now_us, lane_mask, held_mask, &player_character, &opponent_character, &girlfriend_character);
             fnf_character_update(&player_character, now_us);
             fnf_character_update(&opponent_character, now_us);
+            fnf_character_update(&girlfriend_character, now_us);
             fnf_game_camera_offset(&camera_offset_x, &camera_offset_y);
             fnf_video_draw_game(
                 fnf_game_rhythm_state(),
