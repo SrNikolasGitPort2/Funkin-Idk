@@ -15,6 +15,40 @@ SPEC.loader.exec_module(converter)
 
 
 class CharacterConverterTests(unittest.TestCase):
+    def test_converts_legacy_sparrow_xml_character_atlas(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "assets"
+            output = Path(temp) / "out"
+            character_dir = root / "preload" / "data" / "characters"
+            sprite_dir = root / "shared" / "images" / "characters" / "legacy"
+            character_dir.mkdir(parents=True)
+            sprite_dir.mkdir(parents=True)
+
+            (character_dir / "legacy.json").write_text(json.dumps({
+                "name": "Legacy",
+                "assetPath": "characters/legacy",
+                "animations": [
+                    {"name": "idle", "prefix": "Idle"},
+                    {"name": "singLEFT", "prefix": "Left"},
+                ],
+            }), encoding="utf-8")
+            (sprite_dir / "legacy.xml").write_text(
+                '<TextureAtlas imagePath="legacy.png">'
+                '<SubTexture name="Idle0000" x="0" y="0" width="3" height="3" '
+                'frameX="-1" frameY="0" frameWidth="4" frameHeight="3"/>'
+                '<SubTexture name="Idle0001" x="3" y="0" width="3" height="3"/>'
+                '<SubTexture name="Left0000" x="6" y="0" width="3" height="3"/>'
+                '</TextureAtlas>',
+                encoding="utf-8",
+            )
+            Image.new("RGBA", (9, 3), (255, 0, 0, 255)).save(sprite_dir / "legacy.png")
+
+            manifest_path = converter.convert_character(root, output, "legacy")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(manifest["animations"][0]["frames"]), 2)
+            self.assertEqual(len(manifest["animations"][1]["frames"]), 1)
+            self.assertEqual(len(manifest["atlases"]), 1)
+
     def test_packs_frames_and_exports_animation_metadata(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "assets"
