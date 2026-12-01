@@ -35,13 +35,13 @@ class SongConverterTests(unittest.TestCase):
             root = Path(temp) / "assets"
             data_dir = root / "preload" / "data" / "songs" / "demo"
             data_dir.mkdir(parents=True)
-            (data_dir / "demo-metadata.json").write_text(json.dumps({
+            (data_dir / "demo-metadata.json").write_text("\\ufeff" + json.dumps({
                 "songName": "Demo Song",
                 "timeFormat": "ms",
                 "timeChanges": [{"t": 0, "bpm": 120}],
                 "playData": {"difficulties": ["normal"]},
             }), encoding="utf-8")
-            (data_dir / "demo-chart.json").write_text(json.dumps({
+            (data_dir / "demo-chart.json").write_text("\\ufeff" + json.dumps({
                 "notes": {"normal": [{"t": 100, "d": 0}]},
                 "events": [],
             }), encoding="utf-8")
