@@ -45,7 +45,10 @@ class StageConverterTests(unittest.TestCase):
             self.assertEqual(manifest["props"][0]["position"], [-600, -200])
             self.assertAlmostEqual(manifest["props"][0]["scale"][0], 1024 / 508, places=4)
             self.assertEqual(manifest["props"][0]["texture"], "atlas_00.fnftex")
-            self.assertTrue((manifest_path.parent / "atlas_00.fnftex").is_file())
+            atlas_path = manifest_path.parent / "atlas_00.fnftex"
+            self.assertTrue(atlas_path.is_file())
+            atlas_header = struct.unpack("<8sHHHHHHHHI", atlas_path.read_bytes()[:28])
+            self.assertLess(atlas_header[3], 512)
             binary = (manifest_path.parent / "stage.fnfstage").read_bytes()
             header = converter.STAGE_HEADER.unpack_from(binary)
             self.assertEqual(header[0], converter.STAGE_MAGIC)
