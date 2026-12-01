@@ -32,6 +32,10 @@ jobs:
         run: python3 -m pip install Pillow
       - name: Test chart and texture converters
         run: python3 -m unittest discover -s tests -p "test_*.py"
+      - name: Generate standalone smoke-test song package
+        run: |
+          python3 tools/create_test_package.py --output build/test-assets
+          python3 -c "import shutil; shutil.make_archive('build/FNF-test-assets', 'zip', root_dir='build/test-assets', base_dir='FNF')"
 
   ps2-elf:
     runs-on: ubuntu-latest
@@ -44,14 +48,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Install build utility
-        run: apk add --no-cache make zip
+        run: apk add --no-cache make
       - name: Build PS2 ELF
         run: make
-      - name: Generate standalone smoke-test song package
-        run: |
-          python3 tools/create_test_package.py --output build/test-assets
-          cd build/test-assets
-          zip -qr ../FNF-test-assets.zip FNF
       - name: Upload ELF
         uses: actions/upload-artifact@v4
         with:
