@@ -216,6 +216,23 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
             if asset and asset not in asset_paths:
                 asset_paths.append(asset)
 
+    # The PS2 runtime has a strict GS VRAM budget. Select supported animations
+    # before packing and include only sprite frames referenced by those animations;
+    # modern TexturePacker maps often contain many unused/alternate frames.
+    animation_priority = {
+        "idle": 0,
+        "singLEFT": 1, "singDOWN": 2, "singUP": 3, "singRIGHT": 4,
+        "singLEFTmiss": 5, "singDOWNmiss": 6, "singUPmiss": 7, "singRIGHTmiss": 8,
+        "hey": 9, "scared": 10, "danceLeft": 11, "danceRight": 12,
+        "firstDeath": 13, "deathLoop": 14, "deathConfirm": 15,
+    }
+    indexed_animations = list(enumerate(animation_defs))
+    indexed_animations.sort(key=lambda pair: (
+        animation_priority.get(str(pair[1].get("name", "")), 100),
+        pair[0],
+    ))
+    selected_indices = {index for index, _ in indexed_animations[:32]}
+
     output_dir = output_root / "characters" / character_id
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -224,6 +241,31 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
     for asset_path in asset_paths:
         asset_dir = resolve_asset_path(input_root, asset_path)
         frames, labels = load_atlas(asset_dir)
+        required_frame_names = set()
+        for animation_index, animation in enumerate(animation_defs):
+            if animation_index not in selected_indices:
+                continue
+            animation_asset = animation.get("assetPath", default_asset)
+            if animation_asset != asset_path:
+                continue
+            label = next(
+                (item for item in labels if item["prefix"] == animation.get("prefix")),
+                None,
+            )
+            if label is not None:
+                required_frame_names.update(
+                    str(frame_index)
+                    for frame_index in range(label["start"], label["start"] + label["duration"])
+                )
+        # Keep only frames actually used by the selected animations. If the
+        # atlas has no matching animation labels, retain its frames so the
+        # resulting package remains diagnosable rather than silently empty.
+        if required_frame_names:
+            frames = {
+                frame_name: frame
+                for frame_name, frame in frames.items()
+                if frame_name in required_frame_names
+            }
         atlases, locations = pack_frames(frames)
         atlas_base = len(all_atlases)
         all_atlases.extend(atlases)
@@ -239,25 +281,6 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
         path = output_dir / f"atlas_{index:02d}.fnftex"
         path.write_bytes(convert_image(atlas, 512))
         atlas_files.append(path.name)
-
-    # The PS2 runtime stores a fixed-size animation table. Keep the
-    # gameplay-critical animations first when a modern character defines
-    # more animations than the native runtime can hold.
-    animation_priority = {
-        "idle": 0,
-        "singLEFT": 1, "singDOWN": 2, "singUP": 3, "singRIGHT": 4,
-        "singLEFTmiss": 5, "singDOWNmiss": 6, "singUPmiss": 7, "singRIGHTmiss": 8,
-        "hey": 9, "scared": 10, "danceLeft": 11, "danceRight": 12,
-        "firstDeath": 13, "deathLoop": 14, "deathConfirm": 15,
-    }
-    indexed_animations = list(enumerate(animation_defs))
-    indexed_animations.sort(key=lambda pair: (
-        animation_priority.get(str(pair[1].get("name", "")), 100),
-        pair[0],
-    ))
-    selected_indices = {
-        index for index, _ in indexed_animations[:32]
-    }
 
     animations = []
     excluded_animations = []
