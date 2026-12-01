@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import sys
 import struct
+import xml.etree.ElementTree as ET
 
 from PIL import Image
 
@@ -106,27 +107,56 @@ def load_atlas(asset_dir: Path):
     atlas_json_path = asset_dir / "spritemap1.json"
     atlas_image_path = asset_dir / "spritemap1.png"
     animation_path = asset_dir / "Animation.json"
-    if not atlas_json_path.is_file() or not atlas_image_path.is_file():
-        raise FileNotFoundError(f"missing spritemap1.json/png in {asset_dir}")
-
-    atlas_json = json.loads(atlas_json_path.read_text(encoding="utf-8-sig"))
-    with Image.open(atlas_image_path) as source:
-        atlas_image = source.convert("RGBA")
-
     frames = {}
-    for entry in atlas_json.get("ATLAS", {}).get("SPRITES", []):
-        sprite = entry.get("SPRITE", {})
-        name = str(sprite.get("name", ""))
-        if not name:
-            continue
-        x, y = int(sprite["x"]), int(sprite["y"])
-        width, height = int(sprite["w"]), int(sprite["h"])
-        frame = atlas_image.crop((x, y, x + width, y + height))
-        if sprite.get("rotated", False):
-            frame = frame.rotate(90, expand=True)
-        frames[name] = frame
-
     labels = []
+
+    if atlas_json_path.is_file() and atlas_image_path.is_file():
+        atlas_json = json.loads(atlas_json_path.read_text(encoding="utf-8-sig"))
+        with Image.open(atlas_image_path) as source:
+            atlas_image = source.convert("RGBA")
+        for entry in atlas_json.get("ATLAS", {}).get("SPRITES", []):
+            sprite = entry.get("SPRITE", {})
+            name = str(sprite.get("name", ""))
+            if not name:
+                continue
+            x, y = int(sprite["x"]), int(sprite["y"])
+            width, height = int(sprite["w"]), int(sprite["h"])
+            frame = atlas_image.crop((x, y, x + width, y + height))
+            if sprite.get("rotated", False):
+                frame = frame.rotate(90, expand=True)
+            frames[name] = frame
+    else:
+        # Legacy base-game characters use Sparrow XML sprite sheets.
+        xml_candidates = sorted(asset_dir.glob("*.xml"))
+        if not xml_candidates:
+            raise FileNotFoundError(
+                f"missing spritemap1.json/png and Sparrow XML atlas in {asset_dir}"
+            )
+        xml_path = xml_candidates[0]
+        atlas_xml = ET.parse(xml_path).getroot()
+        image_path = asset_dir / str(atlas_xml.attrib.get("imagePath", xml_path.with_suffix(".png").name))
+        if not image_path.is_file():
+            raise FileNotFoundError(f"missing Sparrow atlas image: {image_path}")
+        with Image.open(image_path) as source:
+            atlas_image = source.convert("RGBA")
+        for sprite in atlas_xml.findall("SubTexture"):
+            name = str(sprite.attrib.get("name", ""))
+            if not name:
+                continue
+            x, y = int(sprite.attrib["x"]), int(sprite.attrib["y"])
+            width, height = int(sprite.attrib["width"]), int(sprite.attrib["height"])
+            cropped = atlas_image.crop((x, y, x + width, y + height))
+            frame_width = int(sprite.attrib.get("frameWidth", width))
+            frame_height = int(sprite.attrib.get("frameHeight", height))
+            frame_x = int(sprite.attrib.get("frameX", 0))
+            frame_y = int(sprite.attrib.get("frameY", 0))
+            if frame_width != width or frame_height != height or frame_x or frame_y:
+                frame = Image.new("RGBA", (frame_width, frame_height), (0, 0, 0, 0))
+                frame.paste(cropped, (-frame_x, -frame_y))
+            else:
+                frame = cropped
+            frames[name] = frame
+
     if animation_path.is_file():
         animation_json = json.loads(animation_path.read_text(encoding="utf-8-sig"))
         layers = animation_json.get("AN", {}).get("TL", {}).get("L", [])
@@ -139,6 +169,18 @@ def load_atlas(asset_dir: Path):
                         "duration": int(item["DU"]),
                     })
     return frames, labels
+
+
+def animation_frame_names(frames: dict, prefix: str, labels: list) -> list[str]:
+    label = next((item for item in labels if item["prefix"] == prefix), None)
+    if label is not None:
+        return [str(index) for index in range(label["start"], label["start"] + label["duration"])]
+    matches = [name for name in frames if name.startswith(prefix)]
+    def frame_order(name):
+        suffix = name[len(prefix):]
+        digits = "".join(char for char in suffix if char.isdigit())
+        return (int(digits) if digits else 0, name)
+    return sorted(matches, key=frame_order)
 
 
 def pack_frames(frames: dict[str, Image.Image], max_size: int = 512):
@@ -244,10 +286,12 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
     source_scale = 1.0 / (render_scale_percent / 100.0)
 
     asset_records = {}
+    frames_by_asset = {}
     all_atlases = []
     for asset_path in asset_paths:
         asset_dir = resolve_asset_path(input_root, asset_path)
         frames, labels = load_atlas(asset_dir)
+        frames_by_asset[asset_path] = frames
         required_frame_names = set()
         for animation_index, animation in enumerate(animation_defs):
             if animation_index not in selected_indices:
@@ -255,15 +299,9 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
             animation_asset = animation.get("assetPath", default_asset)
             if animation_asset != asset_path:
                 continue
-            label = next(
-                (item for item in labels if item["prefix"] == animation.get("prefix")),
-                None,
+            required_frame_names.update(
+                animation_frame_names(frames, str(animation.get("prefix", "")), labels)
             )
-            if label is not None:
-                required_frame_names.update(
-                    str(frame_index)
-                    for frame_index in range(label["start"], label["start"] + label["duration"])
-                )
         # Keep only frames actually used by the selected animations. If the
         # atlas has no matching animation labels, retain its frames so the
         # resulting package remains diagnosable rather than silently empty.
@@ -309,16 +347,16 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
         if record is None:
             excluded_animations.append(str(animation.get("name", "")))
             continue
-        label = next(
-            (item for item in record["labels"] if item["prefix"] == animation.get("prefix")),
-            None,
-        )
         frame_list = []
-        if label is not None:
-            for frame_index in range(label["start"], label["start"] + label["duration"]):
-                location = record["frames"].get(str(frame_index))
-                if location is not None:
-                    frame_list.append({**location, "atlas": location["atlas"] + record["atlasBase"]})
+        frame_names = animation_frame_names(
+            frames_by_asset.get(asset_path, {}),
+            str(animation.get("prefix", "")),
+            record["labels"],
+        )
+        for frame_name in frame_names:
+            location = record["frames"].get(frame_name)
+            if location is not None:
+                frame_list.append({**location, "atlas": location["atlas"] + record["atlasBase"]})
 
         animations.append({
             "name": animation.get("name", ""),
