@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import hashlib
 from pathlib import Path
 import sys
 import struct
@@ -199,7 +200,18 @@ def animation_frame_names(frames: dict, prefix: str, labels: list) -> list[str]:
 
 def pack_frames(frames: dict[str, Image.Image], max_size: int = 512):
     """Deterministic shelf packer; leaves a two-pixel transparent border."""
-    items = sorted(frames.items(), key=lambda item: (-item[1].height, -item[1].width, item[0]))
+    # Sparrow exports commonly contain many duplicate frames (often the
+    # same pose repeated for timing). Pack each unique pixel image only once,
+    # while keeping every animation frame name mapped to the shared location.
+    unique_items = {}
+    frame_keys = {}
+    for name, frame in frames.items():
+        pixel_data = frame.tobytes()
+        key = (frame.size, hashlib.sha256(pixel_data).digest())
+        unique_items.setdefault(key, (name, frame))
+        frame_keys[name] = key
+
+    items = sorted(unique_items.values(), key=lambda item: (-item[1].height, -item[1].width, item[0]))
     atlases: list[Image.Image] = []
     locations: dict[str, dict] = {}
     atlas = None
@@ -238,6 +250,12 @@ def pack_frames(frames: dict[str, Image.Image], max_size: int = 512):
         }
         x += width + 2
         row_height = max(row_height, height)
+
+    # Alias duplicate animation frame names to the same packed texture region.
+    unique_locations = dict(locations)
+    for name, key in frame_keys.items():
+        unique_name = unique_items[key][0]
+        locations[name] = dict(unique_locations[unique_name])
 
     # Crop each packed atlas to its used rectangle. The PS2 GS has only
     # 4 MiB of VRAM, so avoiding unused 512x512 padding is important.
