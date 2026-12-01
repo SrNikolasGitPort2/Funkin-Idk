@@ -70,7 +70,7 @@ jobs:
           cp package/funkin-ps2.elf iso-root/FUNKIN.ELF
           unzip -q package-assets/FNF-test-assets.zip -d iso-root
           cat > iso-root/SYSTEM.CNF <<'EOF'
-          BOOT2 = cdrom0:\\FUNKIN.ELF;1
+          BOOT2 = cdrom0:\FUNKIN.ELF;1
           VER = 1.00
           EOF
           cat > iso-root/README.TXT <<'EOF'
