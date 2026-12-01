@@ -45,7 +45,11 @@ class CharacterConverterTests(unittest.TestCase):
             self.assertEqual(len(manifest["atlases"]), 1)
             self.assertEqual(manifest["animations"][0]["name"], "idle")
             self.assertEqual(len(manifest["animations"][0]["frames"]), 2)
-            self.assertTrue((manifest_path.parent / manifest["atlases"][0]).is_file())
+            atlas_path = manifest_path.parent / manifest["atlases"][0]
+            self.assertTrue(atlas_path.is_file())
+            atlas_header = struct.unpack("<8sHHHHHHHHI", atlas_path.read_bytes()[:28])
+            self.assertLess(atlas_header[2], 512)
+            self.assertLess(atlas_header[3], 512)
 
             binary = (manifest_path.parent / "character.fnfchar").read_bytes()
             header = converter.CHAR_HEADER.unpack_from(binary)
