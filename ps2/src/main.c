@@ -173,6 +173,7 @@ int main(int argc, char *argv[])
                 load_default_menu_assets(gs);
                 play_idle_or_first(&player_character);
                 play_idle_or_first(&opponent_character);
+                play_idle_or_first(&girlfriend_character);
                 if (audio_ready) {
                     game_ready = fnf_game_start(menu_launch.chart_path, menu_launch.audio_path);
                     game_paused = 0;
