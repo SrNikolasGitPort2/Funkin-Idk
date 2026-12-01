@@ -50,6 +50,24 @@ python3 -m pip install Pillow
 python3 -m unittest discover -s ps2/tests -p "test_*.py"
 ```
 
+## Quick test package (no original assets required)
+
+Every successful GitHub Actions build also publishes a **funkin-ps2-test-assets** artifact. It contains a ready-to-copy `FNF/` folder with a small chart and an original synthesized test tone (not copyrighted FNF music).
+
+1. Download both artifacts from the latest successful [PS2 Port Build](https://github.com/SrNikolasGitPort2/Funkin-Idk/actions/workflows/ps2-build.yml).
+2. Extract `funkin-ps2-elf` and `funkin-ps2-test-assets`.
+3. Copy the extracted `FNF` folder to the root of a FAT32 USB drive.
+4. Launch `funkin-ps2.elf` in PCSX2 with the USB folder exposed as `mass:/FNF`, or on a physical PS2 with the USB device mounted by the homebrew launcher.
+5. Select **Freeplay → PS2 Test Tone → Normal**.
+
+The test chart includes player notes and opponent autoplay. The generated tone checks the PCM streaming path. This package is only a smoke-test fixture: it does not include original FNF art, music or the full song library. The same folder layout can later be populated with converted assets.
+
+To generate the package locally (Python standard library only):
+
+```sh
+python3 ps2/tools/create_test_package.py --output ps2/build/test-assets
+```
+
 ## Convert a chart
 
 ```sh
