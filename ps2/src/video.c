@@ -41,7 +41,6 @@ void fnf_video_draw_boot_screen(uint8_t active_lane_mask)
     static const u64 panel = GS_SETREG_RGBAQ(24, 24, 36, 0x80, 0);
     static const u64 lane_a = GS_SETREG_RGBAQ(36, 40, 58, 0x80, 0);
     static const u64 lane_b = GS_SETREG_RGBAQ(27, 30, 46, 0x80, 0);
-    static const u64 hurt_note = GS_SETREG_RGBAQ(255, 70, 90, 0x80, 0);
     static const u64 receptor = GS_SETREG_RGBAQ(230, 230, 245, 0x80, 0);
     static const u64 accent = GS_SETREG_RGBAQ(70, 190, 255, 0x80, 0);
     int i;
@@ -211,6 +210,7 @@ static void fnf_video_draw_strumline(
     static const u64 receptor = GS_SETREG_RGBAQ(230, 230, 245, 0x80, 0);
     static const u64 lane_a = GS_SETREG_RGBAQ(36, 40, 58, 0x80, 0);
     static const u64 lane_b = GS_SETREG_RGBAQ(27, 30, 46, 0x80, 0);
+    static const u64 hurt_note = GS_SETREG_RGBAQ(255, 70, 90, 0x80, 0);
 
     for (lane = 0; lane < FNF_PS2_LANES; ++lane) {
         float x1 = group_left + (lane_width + gap) * (float)lane;
