@@ -49,7 +49,7 @@ def write_binary_character(output_dir: Path, manifest: dict) -> Path:
         int(camera[0]),
         int(camera[1]),
         len(name),
-        0,
+        int(manifest.get("textureScalePermille", 1000)),
     ))
     payload.extend(name)
 
@@ -200,8 +200,64 @@ def pack_frames(frames: dict[str, Image.Image], max_size: int = 512):
     return cropped_atlases, locations
 
 
+SCALE_STEPS = (1.0, 0.75, 0.6, 0.5, 0.45, 0.4, 0.35, 0.3, 0.27, 0.25, 0.22, 0.2, 0.17, 0.15)
+DEFAULT_VRAM_BUDGET_KB = 512
+MAX_ATLASES = 8
+
+
+def _next_pow2(value: int) -> int:
+    return max(8, 1 << (value - 1).bit_length())
+
+
+def atlas_vram_bytes(atlases) -> int:
+    """VRAM used by RGBA5551 atlases after power-of-two padding."""
+    return sum(_next_pow2(a.width) * _next_pow2(a.height) * 2 for a in atlases)
+
+
+def scale_frames(frames: dict, scale: float) -> dict:
+    if scale >= 0.999:
+        return frames
+    return {
+        name: frame.resize(
+            (max(1, round(frame.width * scale)), max(1, round(frame.height * scale))),
+            Image.LANCZOS,
+        )
+        for name, frame in frames.items()
+    }
+
+
+def pack_for_budget(assets_frames: list, budget_kb: int, max_size: int = 512):
+    """Pick the largest uniform scale whose atlases fit the VRAM budget.
+
+    The PS2 GS has only 4 MiB of VRAM shared with the frame buffers, so the
+    whole character is downscaled and the runtime compensates when drawing.
+    Returns (scale, [(atlases, locations), ...]).
+    """
+    budget = budget_kb * 1024
+    fallback = None
+    for scale in SCALE_STEPS:
+        packed = []
+        try:
+            for frames in assets_frames:
+                packed.append(pack_frames(scale_frames(frames, scale), max_size))
+        except ValueError:
+            continue  # a frame is still wider than the atlas at this scale
+        total_bytes = sum(atlas_vram_bytes(atlases) for atlases, _ in packed)
+        total_count = sum(len(atlases) for atlases, _ in packed)
+        fallback = (scale, packed)
+        if total_bytes <= budget and total_count <= MAX_ATLASES:
+            return scale, packed
+    if fallback is None:
+        raise ValueError("no scale makes this character's frames fit the atlas size")
+    raise ValueError(
+        f"character does not fit {budget_kb} KiB of VRAM even at scale {SCALE_STEPS[-1]}; "
+        "raise --vram-budget-kb or exclude variants"
+    )
+
+
 def convert_character(input_root: Path, output_root: Path, character_id: str,
-                      include_variants: bool = False) -> Path:
+                      include_variants: bool = False,
+                      vram_budget_kb: int = DEFAULT_VRAM_BUDGET_KB) -> Path:
     character_path = input_root / "preload" / "data" / "characters" / f"{character_id}.json"
     if not character_path.is_file():
         raise FileNotFoundError(f"character definition not found: {character_path}")
@@ -222,12 +278,16 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
     output_dir = output_root / "characters" / character_id
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    asset_records = {}
-    all_atlases = []
+    loaded_assets = []
     for asset_path in asset_paths:
         asset_dir = resolve_asset_path(input_root, asset_path)
-        frames, labels = load_atlas(asset_dir)
-        atlases, locations = pack_frames(frames)
+        loaded_assets.append(load_atlas(asset_dir))
+    texture_scale, packed_assets = pack_for_budget(
+        [frames for frames, _ in loaded_assets], vram_budget_kb)
+
+    asset_records = {}
+    all_atlases = []
+    for asset_path, (_, labels), (atlases, locations) in zip(asset_paths, loaded_assets, packed_assets):
         atlas_base = len(all_atlases)
         all_atlases.extend(atlases)
         asset_records[asset_path] = {
@@ -278,6 +338,7 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
         "flipX": bool(character.get("flipX", False)),
         "offsets": character.get("offsets", [0, 0]),
         "cameraOffsets": character.get("cameraOffsets", [0, 0]),
+        "textureScalePermille": max(1, round(texture_scale * 1000)),
         "atlases": atlas_files,
         "animations": animations,
         "excludedAnimations": excluded_animations,
@@ -295,9 +356,12 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=Path("ps2/assets"), help="PS2 output root")
     parser.add_argument("--include-variants", action="store_true",
                         help="also pack alternate/death/fakeout character atlases (may exceed PS2 VRAM limits)")
+    parser.add_argument("--vram-budget-kb", type=int, default=DEFAULT_VRAM_BUDGET_KB,
+                        help="GS VRAM budget for this character's atlases (default: %(default)s)")
     args = parser.parse_args()
 
-    result = convert_character(args.input, args.output, args.character, args.include_variants)
+    result = convert_character(args.input, args.output, args.character,
+                               args.include_variants, args.vram_budget_kb)
     print(f"Created character package: {result}")
     return 0
 

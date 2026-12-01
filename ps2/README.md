@@ -166,6 +166,8 @@ To pack one character's sprite frames into PS2-sized atlases and export its anim
 python3 ps2/tools/convert_character.py bf --input assets --output ps2/assets
 ```
 
+The converter downscales every character uniformly so its atlases fit a GS VRAM budget (`--vram-budget-kb`, default 512 KiB, i.e. one 512x512 RGBA5551 atlas); the scale is stored in the `.fnfchar` header and the runtime draws the frames proportionally larger. With the base-game assets this gives Boyfriend 0.27x, Daddy Dearest 0.45x and Girlfriend 0.30x.
+
 The character converter reads the upstream character definition, TexturePacker sprite map and animation timeline. It repacks individual frames into 512x512 textures and writes both `character.json` and the compact runtime `character.fnfchar` manifest. Pass the output character directory as `argv[3]` for the player and `argv[4]` for the opponent to load their sprite atlases and animation timelines.
 
 To export a stage definition and its static prop images:

@@ -27,7 +27,7 @@ typedef struct FNF_PACKED {
     int16_t camera_x;
     int16_t camera_y;
     uint16_t name_length;
-    uint16_t reserved;
+    uint16_t texture_scale_permille; /* 0 = atlases are stored at full size */
 } FnfCharacterWireHeader;
 
 typedef struct FNF_PACKED {
@@ -84,6 +84,9 @@ int fnf_character_load(GSGLOBAL *gs_global, const char *directory, FnfCharacter 
     character->offset_y = header.offset_y;
     character->camera_x = header.camera_x;
     character->camera_y = header.camera_y;
+    character->texture_draw_multiplier = header.texture_scale_permille != 0
+        ? 1000.0f / (float)header.texture_scale_permille
+        : 1.0f;
 
     if (fread(character->name, 1, header.name_length, file) != header.name_length) {
         fclose(file);
@@ -272,8 +275,8 @@ void fnf_character_draw(
         frame->height,
         draw_x,
         draw_y,
-        (float)frame->width * scale,
-        (float)frame->height * scale,
+        (float)frame->width * scale * character->texture_draw_multiplier,
+        (float)frame->height * scale * character->texture_draw_multiplier,
         z,
         color,
         character->flip_x
