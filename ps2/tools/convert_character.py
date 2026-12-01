@@ -280,7 +280,26 @@ def load_atlas(asset_dir: Path):
 def animation_frame_names(frames: dict, prefix: str, labels: list) -> list[str]:
     label = next((item for item in labels if item["prefix"] == prefix), None)
     if label is not None:
-        return [str(index) for index in range(label["start"], label["start"] + label["duration"])]
+        # AnimateAtlas spritemaps use zero-padded numeric sprite names
+        # (0000, 0001, ...), while Animation.json stores integer frame
+        # indices. Resolve by numeric value instead of requiring an exact
+        # unpadded string match.
+        numeric_names = {
+            int(name): name for name in frames
+            if name.isdigit()
+        }
+        indexed = [
+            numeric_names[index]
+            for index in range(label["start"], label["start"] + label["duration"])
+            if index in numeric_names
+        ]
+        if indexed:
+            return indexed
+        return [
+            str(index)
+            for index in range(label["start"], label["start"] + label["duration"])
+            if str(index) in frames
+        ]
     matches = [name for name in frames if name.startswith(prefix)]
     def frame_order(name):
         suffix = name[len(prefix):]
