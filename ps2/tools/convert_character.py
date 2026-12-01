@@ -133,14 +133,20 @@ def load_atlas(asset_dir: Path):
             frames[name] = frame
     else:
         # Legacy base-game characters use Sparrow XML sprite sheets.
-        xml_candidates = sorted(asset_dir.glob("*.xml"))
+        if asset_dir.is_dir():
+            xml_candidates = sorted(asset_dir.glob("*.xml"))
+        else:
+            sibling_xml = asset_dir.with_suffix(".xml")
+            xml_candidates = [sibling_xml] if sibling_xml.is_file() else []
         if not xml_candidates:
             raise FileNotFoundError(
                 f"missing spritemap1.json/png and Sparrow XML atlas in {asset_dir}"
             )
         xml_path = xml_candidates[0]
         atlas_xml = ET.parse(xml_path).getroot()
-        image_path = asset_dir / str(atlas_xml.attrib.get("imagePath", xml_path.with_suffix(".png").name))
+        image_path = xml_path.parent / str(
+            atlas_xml.attrib.get("imagePath", xml_path.with_suffix(".png").name)
+        )
         if not image_path.is_file():
             raise FileNotFoundError(f"missing Sparrow atlas image: {image_path}")
         with Image.open(image_path) as source:
