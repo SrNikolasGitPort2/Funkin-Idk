@@ -28,6 +28,7 @@ EVENT_FOCUS_CAMERA = 1
 EVENT_ZOOM_CAMERA = 2
 EVENT_PLAY_ANIMATION = 3
 EVENT_HEY = 4
+EVENT_CAMERA_FOLLOW_POS = 5
 MAX_EVENTS = 256
 
 
@@ -96,6 +97,15 @@ def _convert_events(raw_events: Any) -> tuple[list[tuple[int, int, int, str, flo
             event_type = EVENT_HEY
             target = _target_id(value, 1)
             name = "hey"
+        elif event_name == "Camera Follow Pos":
+            event_type = EVENT_CAMERA_FOLLOW_POS
+            if isinstance(value, dict):
+                value1 = float(value.get("x", 0.0))
+                value2 = float(value.get("y", 0.0))
+            elif isinstance(value, list) and len(value) >= 2:
+                value1 = float(value[0])
+                value2 = float(value[1])
+            name = ""
         else:
             has_unknown = True
 
