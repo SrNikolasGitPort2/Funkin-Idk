@@ -36,7 +36,9 @@ typedef struct {
     int16_t offset_y;
     int16_t camera_x;
     int16_t camera_y;
-    float render_scale;\n    uint16_t atlas_count;\n    uint16_t animation_count;
+    float render_scale;
+    uint16_t atlas_count;
+    uint16_t animation_count;
     uint16_t current_animation;
     uint16_t current_frame;
     uint64_t animation_start_us;
