@@ -193,7 +193,8 @@ def pack_frames(frames: dict[str, Image.Image], max_size: int = 512):
     return cropped_atlases, locations
 
 
-def convert_character(input_root: Path, output_root: Path, character_id: str) -> Path:
+def convert_character(input_root: Path, output_root: Path, character_id: str,
+                      include_variants: bool = False) -> Path:
     character_path = input_root / "preload" / "data" / "characters" / f"{character_id}.json"
     if not character_path.is_file():
         raise FileNotFoundError(f"character definition not found: {character_path}")
@@ -202,14 +203,14 @@ def convert_character(input_root: Path, output_root: Path, character_id: str) ->
     default_asset = character.get("assetPath")
     animation_defs = character.get("animations", [])
 
-    asset_paths = []
-    for animation in animation_defs:
-        asset = animation.get("assetPath", default_asset)
-        if asset and asset not in asset_paths:
-            asset_paths.append(asset)
-
-    if default_asset and default_asset not in asset_paths:
-        asset_paths.insert(0, default_asset)
+    # Keep the default playable character form within the PS2 GS texture budget.
+    # Alternate/death/fakeout atlases are optional and can be requested explicitly.
+    asset_paths = [default_asset] if default_asset else []
+    if include_variants:
+        for animation in animation_defs:
+            asset = animation.get("assetPath", default_asset)
+            if asset and asset not in asset_paths:
+                asset_paths.append(asset)
 
     output_dir = output_root / "characters" / character_id
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -236,10 +237,12 @@ def convert_character(input_root: Path, output_root: Path, character_id: str) ->
         atlas_files.append(path.name)
 
     animations = []
+    excluded_animations = []
     for animation in animation_defs:
         asset_path = animation.get("assetPath", default_asset)
         record = asset_records.get(asset_path)
         if record is None:
+            excluded_animations.append(str(animation.get("name", "")))
             continue
         label = next(
             (item for item in record["labels"] if item["prefix"] == animation.get("prefix")),
@@ -270,6 +273,7 @@ def convert_character(input_root: Path, output_root: Path, character_id: str) ->
         "cameraOffsets": character.get("cameraOffsets", [0, 0]),
         "atlases": atlas_files,
         "animations": animations,
+        "excludedAnimations": excluded_animations,
     }
     manifest_path = output_dir / "character.json"
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -282,9 +286,11 @@ def main() -> int:
     parser.add_argument("character", help="character ID, e.g. bf, dad, gf, pico")
     parser.add_argument("--input", type=Path, default=Path("assets"), help="FNF assets submodule root")
     parser.add_argument("--output", type=Path, default=Path("ps2/assets"), help="PS2 output root")
+    parser.add_argument("--include-variants", action="store_true",
+                        help="also pack alternate/death/fakeout character atlases (may exceed PS2 VRAM limits)")
     args = parser.parse_args()
 
-    result = convert_character(args.input, args.output, args.character)
+    result = convert_character(args.input, args.output, args.character, args.include_variants)
     print(f"Created character package: {result}")
     return 0
 
