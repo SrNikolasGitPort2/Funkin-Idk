@@ -75,6 +75,12 @@ int main(void)
     assert(state.misses == 3);
     assert(state.health == 180);
 
+    /* Alt Animation notes keep normal judgement and score behavior. */
+    assert(fnf_rhythm_add_note_kind(&state, 9000000, 2, 0, FNF_PS2_NOTE_ALT_ANIMATION));
+    assert(fnf_rhythm_judge(&state, 2, 9000000) == 3);
+    assert(state.score == 1150);
+    assert(state.hurt_hits == 1);
+
     puts("PS2 rhythm core tests: PASS");
     return 0;
 }
