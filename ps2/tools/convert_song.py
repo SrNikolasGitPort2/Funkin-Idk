@@ -1,14 +1,5 @@
 #!/usr/bin/env python3
-"""Convert a modern FNF song folder into PS2 chart files and one mixed PCM track.
-
-Expected upstream layout:
-  assets/preload/data/songs/<song>/<song>-metadata.json
-  assets/preload/data/songs/<song>/<song>-chart.json
-  assets/songs/<song>/Inst.ogg
-  assets/songs/<song>/Voices-*.ogg
-
-Requires FFmpeg unless --charts-only is used.
-"""
+"""Convert one modern FNF song (base, Erect, or Pico Mix) into PS2 chart/audio files."""
 from __future__ import annotations
 
 import argparse
@@ -30,19 +21,25 @@ def _find_audio_file(directory: Path, stem: str) -> Path | None:
     return None
 
 
-def discover_audio_files(directory: Path, include_vocals: bool = True) -> list[Path]:
-    instrumental = _find_audio_file(directory, "Inst")
+def discover_audio_files(directory: Path, include_vocals: bool = True,
+                         variant: str | None = None) -> list[Path]:
+    instrumental_stem = "Inst" if not variant else f"Inst-{variant}"
+    instrumental = _find_audio_file(directory, instrumental_stem)
     if instrumental is None:
-        raise FileNotFoundError(f"instrumental track not found in {directory}")
+        raise FileNotFoundError(f"{instrumental_stem} track not found in {directory}")
 
     tracks = [instrumental]
     if include_vocals:
-        vocals = sorted(directory.glob("Voices*.ogg"))
-        if not vocals:
-            vocals = sorted(directory.glob("Voices*.mp3"))
-        if not vocals:
-            vocals = sorted(directory.glob("Voices*.wav"))
-        tracks.extend(vocals)
+        vocals = []
+        for extension in (".ogg", ".mp3", ".wav"):
+            for path in directory.glob(f"Voices*{extension}"):
+                stem = path.stem
+                is_variant = stem.endswith("-erect") or stem.endswith("-pico")
+                if variant is None and not is_variant:
+                    vocals.append(path)
+                elif variant is not None and stem.endswith(f"-{variant}"):
+                    vocals.append(path)
+        tracks.extend(sorted(set(vocals)))
     return tracks
 
 
@@ -74,21 +71,27 @@ def mix_audio(tracks: list[Path], output: Path) -> None:
 
 
 def convert_song(assets_root: Path, output_root: Path, song_id: str,
-                 difficulties: list[str] | None, charts_only: bool, no_vocals: bool) -> list[Path]:
+                 difficulties: list[str] | None, charts_only: bool, no_vocals: bool,
+                 variant: str | None = None) -> list[Path]:
     song_data_dir = assets_root / "preload" / "data" / "songs" / song_id
-    metadata_path = song_data_dir / f"{song_id}-metadata.json"
-    chart_path = song_data_dir / f"{song_id}-chart.json"
+    suffix = f"-{variant}" if variant else ""
+    metadata_path = song_data_dir / f"{song_id}-metadata{suffix}.json"
+    chart_path = song_data_dir / f"{song_id}-chart{suffix}.json"
 
     if not metadata_path.is_file() or not chart_path.is_file():
-        raise FileNotFoundError(f"missing metadata/chart JSON in {song_data_dir}")
+        raise FileNotFoundError(f"missing metadata/chart JSON for {song_id}{suffix} in {song_data_dir}")
 
     metadata = json.loads(metadata_path.read_text(encoding="utf-8-sig"))
     chart = json.loads(chart_path.read_text(encoding="utf-8-sig"))
     available = chart.get("notes", {})
     if difficulties is None:
         difficulties = metadata.get("playData", {}).get("difficulties") or sorted(available.keys())
+    difficulties = [difficulty for difficulty in difficulties if difficulty in available]
+    if not difficulties:
+        raise ValueError(f"no supported chart difficulties found for {song_id}{suffix}")
 
-    song_output = output_root / "songs" / song_id
+    package_id = f"{song_id}-{variant}" if variant else song_id
+    song_output = output_root / "songs" / package_id
     song_output.mkdir(parents=True, exist_ok=True)
     outputs = []
 
@@ -99,10 +102,11 @@ def convert_song(assets_root: Path, output_root: Path, song_id: str,
         outputs.append(target)
 
     song_info = {
-        "id": song_id,
-        "name": metadata.get("songName", song_id),
+        "id": package_id,
+        "name": metadata.get("songName", package_id),
         "difficulties": difficulties,
         "audio": "song.pcm",
+        "variant": variant or "standard",
     }
     info_path = song_output / "song.json"
     info_path.write_text(json.dumps(song_info, indent=2), encoding="utf-8")
@@ -110,7 +114,7 @@ def convert_song(assets_root: Path, output_root: Path, song_id: str,
 
     if not charts_only:
         audio_dir = assets_root / "songs" / song_id
-        tracks = discover_audio_files(audio_dir, include_vocals=not no_vocals)
+        tracks = discover_audio_files(audio_dir, include_vocals=not no_vocals, variant=variant)
         audio_target = song_output / "song.pcm"
         mix_audio(tracks, audio_target)
         outputs.append(audio_target)
@@ -124,13 +128,14 @@ def main() -> int:
     parser.add_argument("--assets", type=Path, default=Path("assets"), help="checked-out FNF assets submodule")
     parser.add_argument("--output", type=Path, default=Path("ps2/assets"), help="PS2 output root")
     parser.add_argument("--difficulty", action="append", help="difficulty to convert (repeatable; default: all)")
+    parser.add_argument("--variant", choices=("erect", "pico"), help="alternate chart/audio set")
     parser.add_argument("--charts-only", action="store_true", help="convert charts without invoking FFmpeg")
     parser.add_argument("--no-vocals", action="store_true", help="mix instrumental only")
     args = parser.parse_args()
 
     outputs = convert_song(
         args.assets, args.output, args.song,
-        args.difficulty, args.charts_only, args.no_vocals
+        args.difficulty, args.charts_only, args.no_vocals, args.variant
     )
     for output in outputs:
         print(output)
