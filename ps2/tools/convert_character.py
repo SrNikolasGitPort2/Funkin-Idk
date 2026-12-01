@@ -31,8 +31,12 @@ def write_binary_character(output_dir: Path, manifest: dict) -> Path:
     camera = manifest.get("cameraOffsets", [0, 0])
     flags = 1 if manifest.get("flipX", False) else 0
 
-    if len(name) >= 64 or len(atlases) > 8 or len(animations) > 32:
-        raise ValueError("character exceeds the PS2 binary manifest limits")
+    if len(name) >= 64:
+        raise ValueError(f"character name exceeds 63 UTF-8 bytes: {len(name)}")
+    if len(atlases) > 8:
+        raise ValueError(f"character has {len(atlases)} atlases; PS2 limit is 8")
+    if len(animations) > 32:
+        raise ValueError(f"character has {len(animations)} animations; PS2 limit is 32")
 
     payload = bytearray(CHAR_HEADER.pack(
         CHAR_MAGIC,
@@ -236,9 +240,31 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
         path.write_bytes(convert_image(atlas, 512))
         atlas_files.append(path.name)
 
+    # The PS2 runtime stores a fixed-size animation table. Keep the
+    # gameplay-critical animations first when a modern character defines
+    # more animations than the native runtime can hold.
+    animation_priority = {
+        "idle": 0,
+        "singLEFT": 1, "singDOWN": 2, "singUP": 3, "singRIGHT": 4,
+        "singLEFTmiss": 5, "singDOWNmiss": 6, "singUPmiss": 7, "singRIGHTmiss": 8,
+        "hey": 9, "scared": 10, "danceLeft": 11, "danceRight": 12,
+        "firstDeath": 13, "deathLoop": 14, "deathConfirm": 15,
+    }
+    indexed_animations = list(enumerate(animation_defs))
+    indexed_animations.sort(key=lambda pair: (
+        animation_priority.get(str(pair[1].get("name", "")), 100),
+        pair[0],
+    ))
+    selected_indices = {
+        index for index, _ in indexed_animations[:32]
+    }
+
     animations = []
     excluded_animations = []
-    for animation in animation_defs:
+    for animation_index, animation in enumerate(animation_defs):
+        if animation_index not in selected_indices:
+            excluded_animations.append(str(animation.get("name", "")))
+            continue
         asset_path = animation.get("assetPath", default_asset)
         record = asset_records.get(asset_path)
         if record is None:
