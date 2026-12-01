@@ -12,7 +12,7 @@ def convert_weeks(assets_root: Path, output_root: Path) -> Path:
     entries = []
     if levels_dir.is_dir():
         for source in sorted(levels_dir.glob("*.json")):
-            data = json.loads(source.read_text(encoding="utf-8"))
+            data = json.loads(source.read_text(encoding="utf-8-sig"))
             songs = [str(song).replace("|", " ") for song in data.get("songs", [])]
             if not songs:
                 continue
