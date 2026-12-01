@@ -70,11 +70,11 @@ python3 ps2/tools/create_test_package.py --output ps2/build/test-assets
 
 ## Bootable ISO and the single V1 release
 
-The CI pipeline now assembles a PlayStation 2 disc image named `Funkin-PS2-V1.iso` from the same tested ELF and generated test-asset package. The ISO root contains `SYSTEM.CNF`, `FUNKIN.ELF`, `FNF/` and a short readme. The boot entry is `cdrom0:\FUNKIN.ELF;1`.
+The CI pipeline now assembles a PlayStation 2 disc image named `Funkin-PS2-V1.iso` from the tested ELF and a converted selection of original base-game content. The ISO root contains `SYSTEM.CNF`, `FUNKIN.ELF`, `FNF/` and a short readme. The boot entry is `cdrom0:\FUNKIN.ELF;1`. The content job checks out the exact upstream assets submodule revision pinned by this repository and converts Tutorial, Bopeebo, Fresh and Dadbattle, plus Boyfriend, Daddy Dearest, Girlfriend and Main Stage.
 
 Every branch build publishes the ISO as the `funkin-ps2-iso` Actions artifact for inspection and emulator testing. The public GitHub Release is intentionally reserved for one exact tag: **`V1`**. Pushing that tag triggers the release job, which attaches `Funkin-PS2-V1.iso` to the single release named **Friday Night Funkin' PS2 Port - V1**. Do not create version tags such as v1.0, V1.1 or V2.
 
-**Current package limitation:** the generated ISO still contains the synthesized PS2 test tone/chart rather than the full original FNF asset library. It is a boot/IO smoke-test disc, not yet the finished game release. Do not publish the `V1` tag until the complete game assets and actual PCSX2/console tests are ready.
+**Current package limitation:** the ISO contains only a selected set of four songs, three characters and one stage; it is not the complete FNF library. The build proves that the content converters and ISO packager run in CI, not that the game has booted in PCSX2 or on a physical PS2. Do not publish the `V1` tag until the remaining game systems/content and actual PCSX2/console tests are ready.
 
 ## Convert a chart
 
