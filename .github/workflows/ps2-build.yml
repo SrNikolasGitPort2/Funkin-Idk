@@ -1,7 +1,7 @@
 name: PS2 Port Build
 
 concurrency:
-  group: ps2-port-${{ github.ref }}
+  group: ps2-port-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 on:
