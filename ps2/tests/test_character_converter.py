@@ -41,7 +41,7 @@ class CharacterConverterTests(unittest.TestCase):
                 ],
             }), encoding="utf-8")
             (sprite_dir / "legacy.xml").write_text(
-                '<TextureAtlas imagePath="legacy.png">'
+                '<TextureAtlas imagePath="spritesheet.png">'
                 '<SubTexture name="Idle0000" x="0" y="0" width="3" height="3" '
                 'frameX="-1" frameY="0" frameWidth="4" frameHeight="3"/>'
                 '<SubTexture name="Idle0001" x="3" y="0" width="3" height="3"/>'
@@ -49,7 +49,7 @@ class CharacterConverterTests(unittest.TestCase):
                 '</TextureAtlas>',
                 encoding="utf-8",
             )
-            Image.new("RGBA", (9, 3), (255, 0, 0, 255)).save(sprite_dir / "legacy.png")
+            Image.new("RGBA", (9, 3), (255, 0, 0, 255)).save(sprite_dir / "atlas-legacy.png")
 
             manifest_path = converter.convert_character(root, output, "legacy")
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
