@@ -2,7 +2,7 @@
  * Friday Night Funkin' — PlayStation 2 native runtime.
  * Direct mode:
  *   argv[1]=chart, argv[2]=mixed PCM, argv[3]=player character package,
- *   argv[4]=opponent character package, argv[5]=stage package.
+ *   argv[4]=opponent character package, argv[5]=stage package, argv[6]=GF package.
  * Menu mode reads catalogs and song packages from mass:/FNF.
  */
 #include <sifrpc.h>
@@ -18,6 +18,7 @@
 
 static FnfCharacter player_character;
 static FnfCharacter opponent_character;
+static FnfCharacter girlfriend_character;
 static FnfStage game_stage;
 static FnfMenuState game_menu;
 static FnfMenuLaunch menu_launch;
@@ -51,6 +52,11 @@ static void load_default_menu_assets(GSGLOBAL *gs)
         fnf_character_load(gs, path, &opponent_character)) {
         play_idle_or_first(&opponent_character);
     }
+    if (!girlfriend_character.loaded &&
+        snprintf(path, sizeof(path), "%s/characters/gf", game_menu.asset_root) < (int)sizeof(path) &&
+        fnf_character_load(gs, path, &girlfriend_character)) {
+        play_idle_or_first(&girlfriend_character);
+    }
 }
 
 int main(int argc, char *argv[])
@@ -83,6 +89,9 @@ int main(int argc, char *argv[])
         }
         if (argc >= 5 && fnf_character_load(gs, argv[4], &opponent_character)) {
             play_idle_or_first(&opponent_character);
+        }
+        if (argc >= 7 && fnf_character_load(gs, argv[6], &girlfriend_character)) {
+            play_idle_or_first(&girlfriend_character);
         }
         game_ready = fnf_game_start(argv[1], argv[2]);
     } else {
@@ -139,7 +148,7 @@ int main(int argc, char *argv[])
             float camera_offset_x;
             float camera_offset_y;
 
-            fnf_game_update(now_us, lane_mask, held_mask, &player_character, &opponent_character);
+            fnf_game_update(now_us, lane_mask, held_mask, &player_character, &opponent_character, &girlfriend_character);
             fnf_character_update(&player_character, now_us);
             fnf_character_update(&opponent_character, now_us);
             fnf_game_camera_offset(&camera_offset_x, &camera_offset_y);
@@ -148,6 +157,7 @@ int main(int argc, char *argv[])
                 fnf_game_opponent_state(),
                 &player_character,
                 &opponent_character,
+                &girlfriend_character,
                 &game_stage,
                 fnf_game_camera_focus(),
                 fnf_game_camera_zoom(now_us),
