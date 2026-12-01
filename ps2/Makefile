@@ -14,7 +14,7 @@ build/%.irx: $(PS2SDK)/iop/irx/%.irx
 	@mkdir -p build
 	cp $< $@
 
-src/embedded_irx.o: src/embedded_irx.S build/audsrv.irx build/iomanX.irx build/fileXio.irx build/usbd.irx build/usbhdfsd.irx
+src/embedded_irx.o: src/embedded_irx.S build/audsrv.irx build/iomanX.irx build/fileXio.irx build/usbd.irx build/usbhdfsd.irx build/bdm.irx build/usbmass_bd.irx build/bdmfs_fatfs.irx
 	$(EE_CC) $(EE_CFLAGS) $(EE_INCS) -c src/embedded_irx.S -o $@
 
 clean:
