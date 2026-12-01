@@ -8,6 +8,7 @@
 
 #define FNF_PS2_NOTE_NORMAL 0
 #define FNF_PS2_NOTE_HURT 1
+#define FNF_PS2_NOTE_ALT_ANIMATION 2
 
 #define FNF_PS2_PERFECT_WINDOW_US 45000
 #define FNF_PS2_GOOD_WINDOW_US 90000
@@ -20,6 +21,7 @@ typedef struct {
     uint8_t lane;
     uint8_t kind;
     uint8_t judged;
+    uint8_t animation_played;
     uint8_t holding;
 } FnfPs2Note;
 
