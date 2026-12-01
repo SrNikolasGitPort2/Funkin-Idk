@@ -24,7 +24,7 @@ class StageConverterTests(unittest.TestCase):
             stage_dir.mkdir(parents=True)
             image_dir.mkdir(parents=True)
 
-            (stage_dir / "mainStage.json").write_text(json.dumps({
+            (stage_dir / "mainStage.json").write_text("\\ufeff" + json.dumps({
                 "name": "Main Stage",
                 "directory": "week1",
                 "cameraZoom": 1.1,
