@@ -1,7 +1,7 @@
 /*
- * Filesystem bring-up for USB mass storage and fileXio-backed stdio.
- * PCSX2 may also use a host: or cdrom0: path when its matching device is
- * provided by the launcher/emulator.
+ * Initialize fileXio-backed stdio without resetting the USB host controller.
+ * OPL has already mounted the USB device and exposes the selected ISO as
+ * cdrom0:. USB mass-storage drivers are deliberately not reloaded here.
  */
 #include "filesystem.h"
 
@@ -17,10 +17,6 @@ extern unsigned char _binary_build_iomanX_irx_start[] __attribute__((aligned(64)
 extern unsigned char _binary_build_iomanX_irx_end[];
 extern unsigned char _binary_build_fileXio_irx_start[] __attribute__((aligned(64)));
 extern unsigned char _binary_build_fileXio_irx_end[];
-extern unsigned char _binary_build_usbd_irx_start[] __attribute__((aligned(64)));
-extern unsigned char _binary_build_usbd_irx_end[];
-extern unsigned char _binary_build_usbhdfsd_irx_start[] __attribute__((aligned(64)));
-extern unsigned char _binary_build_usbhdfsd_irx_end[];
 
 static int load_module_if_missing(
     const char *module_name,
@@ -61,18 +57,6 @@ int fnf_filesystem_init(void)
     )) return 0;
 
     if (fileXioInit() != 0) return 0;
-
-    if (!load_module_if_missing(
-        "USB_driver",
-        _binary_build_usbd_irx_start,
-        _binary_build_usbd_irx_end
-    )) return 0;
-
-    if (!load_module_if_missing(
-        "usbhdfsd",
-        _binary_build_usbhdfsd_irx_start,
-        _binary_build_usbhdfsd_irx_end
-    )) return 0;
 
     return 1;
 }
