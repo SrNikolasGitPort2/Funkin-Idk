@@ -104,7 +104,7 @@ def load_atlas(asset_dir: Path):
     if not atlas_json_path.is_file() or not atlas_image_path.is_file():
         raise FileNotFoundError(f"missing spritemap1.json/png in {asset_dir}")
 
-    atlas_json = json.loads(atlas_json_path.read_text(encoding="utf-8"))
+    atlas_json = json.loads(atlas_json_path.read_text(encoding="utf-8-sig"))
     with Image.open(atlas_image_path) as source:
         atlas_image = source.convert("RGBA")
 
@@ -123,7 +123,7 @@ def load_atlas(asset_dir: Path):
 
     labels = []
     if animation_path.is_file():
-        animation_json = json.loads(animation_path.read_text(encoding="utf-8"))
+        animation_json = json.loads(animation_path.read_text(encoding="utf-8-sig"))
         layers = animation_json.get("AN", {}).get("TL", {}).get("L", [])
         if layers:
             for item in layers[0].get("FR", []):
@@ -198,7 +198,7 @@ def convert_character(input_root: Path, output_root: Path, character_id: str) ->
     if not character_path.is_file():
         raise FileNotFoundError(f"character definition not found: {character_path}")
 
-    character = json.loads(character_path.read_text(encoding="utf-8"))
+    character = json.loads(character_path.read_text(encoding="utf-8-sig"))
     default_asset = character.get("assetPath")
     animation_defs = character.get("animations", [])
 
