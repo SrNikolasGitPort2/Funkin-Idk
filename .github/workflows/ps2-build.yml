@@ -85,6 +85,11 @@ jobs:
           EOF
           genisoimage -quiet -iso-level 2 -l -V FUNKINPS2 -sysid PLAYSTATION -A "FNF PS2 PORT" -o dist/Funkin-PS2-V1.iso iso-root
           test -s dist/Funkin-PS2-V1.iso
+          isoinfo -i dist/Funkin-PS2-V1.iso -f > dist/iso-contents.txt
+          grep -qi 'SYSTEM.CNF' dist/iso-contents.txt
+          grep -qi 'FUNKIN.ELF' dist/iso-contents.txt
+          grep -qi 'FNF' dist/iso-contents.txt
+          rm dist/iso-contents.txt
       - name: Upload bootable PS2 ISO
         uses: actions/upload-artifact@v4
         with:
