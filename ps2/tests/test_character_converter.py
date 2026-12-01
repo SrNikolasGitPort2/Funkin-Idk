@@ -107,5 +107,44 @@ class CharacterConverterTests(unittest.TestCase):
             self.assertEqual(header[4] & 1, 0)
 
 
+    def test_converts_legacy_flixel_txt_character_atlas(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "assets"
+            output = Path(temp) / "out"
+            character_dir = root / "preload" / "data" / "characters"
+            sprite_dir = root / "shared" / "images" / "characters"
+            character_dir.mkdir(parents=True)
+            sprite_dir.mkdir(parents=True)
+
+            (character_dir / "spirit.json").write_text(json.dumps({
+                "name": "Spirit",
+                "assetPath": "characters/spirit",
+                "animations": [
+                    {"name": "idle", "prefix": "idle spirit_"},
+                    {"name": "singLEFT", "prefix": "left_"},
+                    {"name": "singDOWN", "prefix": "spirit down_"},
+                    {"name": "singUP", "prefix": "up_"},
+                    {"name": "singRIGHT", "prefix": "right_"},
+                ],
+            }), encoding="utf-8")
+            (sprite_dir / "spirit.txt").write_text(
+                "idle spirit_0 = 0 0 4 4\\n"
+                "left_0 = 4 0 4 4\\n"
+                "spirit down_0 = 8 0 4 4\\n"
+                "up_0 = 12 0 4 4\\n"
+                "right_0 = 16 0 4 4\\n",
+                encoding="utf-8",
+            )
+            Image.new("RGBA", (20, 4), (255, 0, 0, 255)).save(
+                sprite_dir / "spirit.png"
+            )
+
+            manifest_path = converter.convert_character(root, output, "spirit")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(manifest["animations"]), 5)
+            self.assertTrue(all(item["frames"] for item in manifest["animations"]))
+            self.assertEqual(len(manifest["atlases"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
