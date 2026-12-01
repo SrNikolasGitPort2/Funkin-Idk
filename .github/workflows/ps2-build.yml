@@ -71,10 +71,15 @@ jobs:
           done
       - name: Convert base characters and main stage
         run: |
+          # Characters and stage are optional at runtime (the game falls back to simple shapes).
+          # A conversion failure (e.g. a character needing more atlases than the GS VRAM allows)
+          # must not block the bootable ISO, so it is reported as a warning instead of failing.
           for character in bf dad gf; do
-            python3 ps2/tools/convert_character.py "$character" --input assets --output ps2/build/content
+            python3 ps2/tools/convert_character.py "$character" --input assets --output ps2/build/content \
+              || echo "::warning::character '$character' was not converted; the ISO ships without it"
           done
-          python3 ps2/tools/convert_stage.py mainStage --input assets --output ps2/build/content
+          python3 ps2/tools/convert_stage.py mainStage --input assets --output ps2/build/content \
+            || echo "::warning::stage 'mainStage' was not converted; the ISO ships without it"
       - name: Build Freeplay and Story Mode catalogs
         run: |
           python3 ps2/tools/build_song_catalog.py --songs ps2/build/content/songs
