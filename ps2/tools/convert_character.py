@@ -265,7 +265,7 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
     animation_defs = character.get("animations", [])
 
     # Keep the default playable character form within the PS2 GS texture budget.
-    # Alternate/death/fakeout atlases are optional and can be requested explicitly.
+    # Alternate/death/fakeout atlases are optional and excluded from the first PS2 test build.
     asset_paths = [default_asset] if default_asset else []
     if include_variants:
         for animation in animation_defs:
@@ -288,15 +288,33 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
         animation_priority.get(str(pair[1].get("name", "")), 100),
         pair[0],
     ))
-    selected_indices = {index for index, _ in indexed_animations[:32]}
+
+    # First PS2 test build: retain the five gameplay-critical animations.
+    # Optional miss/hey/death/censor variants can multiply atlas memory several
+    # times and are added back only after runtime streaming/budget support exists.
+    core_names = {"idle", "singLEFT", "singDOWN", "singUP", "singRIGHT"}
+    core = [
+        (index, animation) for index, animation in indexed_animations
+        if str(animation.get("name", "")) in core_names
+    ]
+    selected = core[:]
+    if len(selected) < 5:
+        selected_indices_so_far = {index for index, _ in selected}
+        selected.extend(
+            (index, animation)
+            for index, animation in indexed_animations
+            if index not in selected_indices_so_far
+        )
+        selected = selected[:5]
+    selected_indices = {index for index, _ in selected}
 
     output_dir = output_root / "characters" / character_id
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Downsample source frames to fit the PS2 4 MiB GS VRAM budget. The runtime
+    # Downsample source frames for the first PS2 build's strict GS VRAM budget. The runtime
     # compensates with renderScalePercent so the character keeps its intended
     # on-screen size while using substantially less texture memory.
-    render_scale_percent = 200
+    render_scale_percent = 300
     source_scale = 1.0 / (render_scale_percent / 100.0)
 
     asset_records = {}
