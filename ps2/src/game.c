@@ -72,7 +72,7 @@ static void fnf_game_update_opponent_animations(
 )
 {
     uint16_t i;
-    if (state == 0 || character == 0) return;
+    if (state == 0) return;
 
     for (i = 0; i < state->note_count; ++i) {
         FnfPs2Note *note = &state->notes[i];
