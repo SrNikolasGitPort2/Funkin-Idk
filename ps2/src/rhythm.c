@@ -35,6 +35,7 @@ void fnf_rhythm_init(FnfRhythmState *state)
         state->notes[i].lane = 0;
         state->notes[i].kind = FNF_PS2_NOTE_NORMAL;
         state->notes[i].judged = 0;
+        state->notes[i].animation_played = 0;
         state->notes[i].holding = 0;
     }
 }
@@ -43,7 +44,7 @@ int fnf_rhythm_add_note_kind(FnfRhythmState *state, uint64_t time_us, uint8_t la
 {
     FnfPs2Note *note;
 
-    if (state == NULL || lane >= FNF_PS2_LANES || kind > FNF_PS2_NOTE_HURT ||
+    if (state == NULL || lane >= FNF_PS2_LANES || kind > FNF_PS2_NOTE_ALT_ANIMATION ||
         state->note_count >= FNF_PS2_MAX_NOTES) {
         return 0;
     }
@@ -55,6 +56,7 @@ int fnf_rhythm_add_note_kind(FnfRhythmState *state, uint64_t time_us, uint8_t la
     note->lane = lane;
     note->kind = kind;
     note->judged = 0;
+    note->animation_played = 0;
     note->holding = 0;
     return 1;
 }
