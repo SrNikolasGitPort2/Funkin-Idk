@@ -12,7 +12,8 @@ void fnf_game_update(
     uint8_t pressed_lanes,
     uint8_t held_lanes,
     FnfCharacter *player_character,
-    FnfCharacter *opponent_character
+    FnfCharacter *opponent_character,
+    FnfCharacter *girlfriend_character
 );
 const FnfRhythmState *fnf_game_rhythm_state(void);
 const FnfRhythmState *fnf_game_opponent_state(void);
