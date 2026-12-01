@@ -15,8 +15,11 @@ This is a separate native PS2 runtime. The original HaxeFlixel/Lime project and 
 - fileXio and USB mass-storage driver initialization for `mass:` paths.
 - SPU2 audio initialization through `audsrv`, with 4 KiB PCM streaming on a dedicated EE worker thread.
 - Audio-derived gameplay clock.
-- Four-lane hit judgement, scoring, combo, misses and sustain holds.
-- Two strumlines: player input and opponent autoplay.
+- Four-lane hit judgement, scoring, combo, misses, health and sustain holds.
+- Player and opponent strumlines, including opponent autoplay and falling-note rendering.
+- Main menu, catalog-based Freeplay, week-based Story Mode playlist, pause/resume and results flow.
+- Converted player, opponent and Girlfriend atlases with directional/alternate animations and GF Sing notes.
+- Common chart events: FocusCamera, ZoomCamera, PlayAnimation and Hey!.
 - Modern FNF chart converter and bounded C binary chart loader.
 - FFmpeg audio converter and RGBA5551 texture converter/GS texture loader.
 - Host-side tests and GitHub Actions builds.
@@ -25,9 +28,9 @@ This is a separate native PS2 runtime. The original HaxeFlixel/Lime project and 
 
 **This is an early playable gameplay prototype, not a complete FNF port.** It can load a converted chart and PCM file when valid filesystem paths are supplied, render two four-lane strumlines, and judge player inputs against the audio clock.
 
-It can load optional converted player/opponent character atlases, play basic animation timelines, and draw static stage props from a converted stage package. Animated stage props, full character dance logic, less common camera effects/events, custom note-kind behavior, advanced options, song save data and several advanced events remain incomplete. The Options screen supports a persistent master volume setting (0–100), and the results screen saves best scores per song and difficulty to `scores.txt`. Start pauses/resumes the streamed audio at its current audio-clock position, and Circle exits a paused song. A basic results screen now reports score, misses, combo, accuracy and health after each song. The main menu, catalog-driven Freeplay and basic week-based Story Mode playlist are now implemented; the Options screen is currently a placeholder. The runtime executes FocusCamera, ZoomCamera, PlayAnimation and Hey! events; unknown event types are retained and flagged. The USB/fileXio modules and audio backend are implemented but still need validation on PCSX2 and a physical console.
+It can load optional converted player, opponent and Girlfriend character atlases, play directional and alternate animation timelines, and draw static stage props from a converted stage package. Animated stage props, automatic beat-based character dancing, less common camera effects/events, remaining custom note-kind behaviors and advanced options remain incomplete. The Options screen currently exposes a persistent master volume setting (0–100); the results screen saves best scores per song and difficulty to `scores.txt`. Start pauses/resumes streamed audio at its current audio-clock position, and Circle exits a paused song. Results report score, misses, combo, accuracy and health. The main menu, catalog-driven Freeplay and basic week-based Story Mode playlist are implemented. The runtime executes FocusCamera, ZoomCamera, PlayAnimation and Hey! events; unknown event types are retained and flagged. The USB/fileXio modules and audio backend are implemented but still need validation on PCSX2 and a physical console.
 
-The chart converter currently accepts `timeFormat: "ms"`. It preserves note time, strumline data, sustain length, BPM changes and note-kind names. Song events are flagged in the binary chart but are not executed by the runtime. Custom note-kind parameters are not yet converted.
+The chart converter currently accepts `timeFormat: "ms"`. It preserves note time, strumline data, sustain length, BPM changes and note-kind names. The runtime executes the supported common event subset; unknown event types are preserved and flagged. Custom note-kind parameters are not yet converted.
 
 ## Build
 
@@ -103,7 +106,7 @@ python3 -m pip install Pillow
 python3 ps2/tools/convert_texture.py path/to/sprite.png --output ps2/assets/sprite.fnftex
 ```
 
-The converter scales the image to the selected maximum size, pads it to power-of-two dimensions and writes 16-bit RGBA5551 pixels. The C loader uploads it into GS VRAM. The current gameplay scene still uses primitive shapes; original sprite atlases have not yet been integrated.
+The converter scales the image to the selected maximum size, pads it to power-of-two dimensions and writes 16-bit RGBA5551 pixels. The C loader uploads it into GS VRAM. Converted character atlases and stage prop atlases can be loaded by the runtime. The gameplay UI and several remaining visual effects still use lightweight primitive rendering; full original HUD, menus and animated stage sprites are not yet integrated.
 
 ## Launch arguments
 
