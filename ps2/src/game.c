@@ -20,6 +20,7 @@ static float zoom_start;
 static float zoom_target;
 static uint64_t zoom_start_us;
 static uint64_t zoom_end_us;
+static uint64_t last_dance_beat;
 static int game_ready;
 
 static const char *fnf_game_lane_names[FNF_PS2_LANES] = {
@@ -127,6 +128,26 @@ void fnf_game_camera_offset(float *x, float *y)
     if (y != 0) *y = camera_offset_y;
 }
 
+static void fnf_game_update_idle_dance(FnfCharacter *character, uint64_t beat_index, uint64_t now_us)
+{
+    const char *current_name;
+
+    if (character == 0 || !character->loaded ||
+        character->current_animation >= character->animation_count) return;
+
+    current_name = character->animations[character->current_animation].name;
+    if (strcmp(current_name, "idle") != 0 &&
+        strcmp(current_name, "danceLeft") != 0 &&
+        strcmp(current_name, "danceRight") != 0) return;
+
+    /* Modern FNF characters alternate their idle dance every two beats. */
+    if (((beat_index / 2u) & 1u) == 0u) {
+        (void)fnf_character_play(character, "danceLeft", now_us);
+    } else {
+        (void)fnf_character_play(character, "danceRight", now_us);
+    }
+}
+
 static void fnf_game_process_events(
     uint64_t now_us,
     FnfCharacter *player_character,
@@ -200,6 +221,7 @@ int fnf_game_start(const char *chart_path, const char *audio_path)
     fnf_rhythm_init(&game_rhythm);
     fnf_rhythm_init(&opponent_rhythm);
     next_event_index = 0;
+    last_dance_beat = UINT64_MAX;
     camera_focus = 0;
     camera_offset_x = 0.0f;
     camera_offset_y = 0.0f;
@@ -262,6 +284,19 @@ void fnf_game_update(
     fnf_rhythm_update(&game_rhythm, audio_time_us, held_lanes);
     fnf_game_update_opponent_animations(&opponent_rhythm, opponent_character, girlfriend_character, audio_time_us);
     fnf_rhythm_autoplay(&opponent_rhythm, audio_time_us);
+
+    {
+        float bpm = fnf_game_bpm_at(audio_time_us);
+        uint64_t beat_index = bpm > 0.0f
+            ? (uint64_t)(((double)audio_time_us * (double)bpm) / 60000000.0)
+            : 0;
+        if ((beat_index & 1u) == 0u && beat_index != last_dance_beat) {
+            last_dance_beat = beat_index;
+            fnf_game_update_idle_dance(player_character, beat_index, audio_time_us);
+            fnf_game_update_idle_dance(opponent_character, beat_index, audio_time_us);
+            fnf_game_update_idle_dance(girlfriend_character, beat_index, audio_time_us);
+        }
+    }
 
     for (lane = 0; lane < FNF_PS2_LANES; ++lane) {
         if (pressed_lanes & (1u << lane)) {
