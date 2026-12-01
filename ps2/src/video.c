@@ -41,6 +41,7 @@ void fnf_video_draw_boot_screen(uint8_t active_lane_mask)
     static const u64 panel = GS_SETREG_RGBAQ(24, 24, 36, 0x80, 0);
     static const u64 lane_a = GS_SETREG_RGBAQ(36, 40, 58, 0x80, 0);
     static const u64 lane_b = GS_SETREG_RGBAQ(27, 30, 46, 0x80, 0);
+    static const u64 hurt_note = GS_SETREG_RGBAQ(255, 70, 90, 0x80, 0);
     static const u64 receptor = GS_SETREG_RGBAQ(230, 230, 245, 0x80, 0);
     static const u64 accent = GS_SETREG_RGBAQ(70, 190, 255, 0x80, 0);
     int i;
@@ -232,6 +233,8 @@ static void fnf_video_draw_strumline(
         int64_t delta_us;
         float y;
         float x;
+        u64 current_note_color;
+        u64 current_hold_color;
 
         if (note->judged || note->lane >= FNF_PS2_LANES) continue;
         delta_us = (int64_t)note->time_us - (int64_t)now_us;
@@ -239,17 +242,19 @@ static void fnf_video_draw_strumline(
 
         y = 360.0f - ((float)delta_us * 0.00024f);
         x = group_left + (lane_width + gap) * (float)note->lane;
+        current_note_color = note->kind == FNF_PS2_NOTE_HURT ? hurt_note : note_color;
+        current_hold_color = note->kind == FNF_PS2_NOTE_HURT ? hurt_note : hold_color;
 
         if (note->sustain_us > 0) {
             float hold_height = (float)note->sustain_us * 0.00024f;
             if (hold_height > 320.0f) hold_height = 320.0f;
             gsKit_prim_sprite(gs_global, x + 14.0f, y - hold_height,
                               x + lane_width - 14.0f, y + 2.0f, 3,
-                              note->holding ? active_color : hold_color);
+                              note->holding ? active_color : current_hold_color);
         }
 
         gsKit_prim_sprite(gs_global, x + 7.0f, y - 8.0f,
-                          x + lane_width - 7.0f, y + 8.0f, 4, note_color);
+                          x + lane_width - 7.0f, y + 8.0f, 4, current_note_color);
     }
 }
 
