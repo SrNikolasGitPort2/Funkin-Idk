@@ -7,6 +7,8 @@ concurrency:
 on:
   push:
     branches:
+      - main
+      - ps2-port-continuation
       - ps2-port-foundation
     tags:
       - V1
