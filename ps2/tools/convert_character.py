@@ -147,11 +147,58 @@ def load_atlas(asset_dir: Path):
             )
         xml_path = xml_candidates[0]
         atlas_xml = ET.parse(xml_path).getroot()
-        image_path = xml_path.parent / str(
+        image_name = str(
             atlas_xml.attrib.get("imagePath", xml_path.with_suffix(".png").name)
         )
+        image_path = xml_path.parent / image_name
         if not image_path.is_file():
-            raise FileNotFoundError(f"missing Sparrow atlas image: {image_path}")
+            # Some legacy exports contain stale imagePath values or differ
+            # only by filename casing. Resolve the atlas from nearby PNGs
+            # without silently selecting an unrelated image when ambiguous.
+            expected_name = Path(image_name).name.casefold()
+            local_pngs = sorted(
+                path for path in xml_path.parent.iterdir()
+                if path.is_file() and path.suffix.casefold() == ".png"
+            )
+            case_match = next(
+                (path for path in local_pngs if path.name.casefold() == expected_name),
+                None,
+            )
+            stem_match = next(
+                (path for path in local_pngs
+                 if path.stem.casefold() == xml_path.stem.casefold()),
+                None,
+            )
+            if case_match is not None:
+                image_path = case_match
+            elif stem_match is not None:
+                image_path = stem_match
+            elif len(local_pngs) == 1:
+                image_path = local_pngs[0]
+            else:
+                nearby = []
+                for folder in (asset_dir, asset_dir.parent):
+                    if folder.is_dir():
+                        nearby.extend(
+                            path for path in folder.iterdir()
+                            if path.is_file() and path.suffix.casefold() == ".png"
+                        )
+                nearby = sorted(set(nearby))
+                named_match = next(
+                    (path for path in nearby
+                     if path.stem.casefold() == asset_dir.name.casefold()),
+                    None,
+                )
+                if named_match is not None:
+                    image_path = named_match
+                elif len(nearby) == 1:
+                    image_path = nearby[0]
+                else:
+                    candidates = ", ".join(str(path) for path in nearby[:8]) or "none"
+                    raise FileNotFoundError(
+                        f"Sparrow XML {xml_path} references missing image "
+                        f"{image_name!r}; nearby PNG candidates: {candidates}"
+                    )
         with Image.open(image_path) as source:
             atlas_image = source.convert("RGBA")
         for sprite in atlas_xml.findall("SubTexture"):
