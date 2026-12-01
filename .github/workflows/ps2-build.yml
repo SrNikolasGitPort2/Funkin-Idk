@@ -44,12 +44,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Install build utility
-        run: apk add --no-cache make
+        run: apk add --no-cache make zip
       - name: Build PS2 ELF
         run: make
+      - name: Generate standalone smoke-test song package
+        run: |
+          python3 tools/create_test_package.py --output build/test-assets
+          cd build/test-assets
+          zip -qr ../FNF-test-assets.zip FNF
       - name: Upload ELF
         uses: actions/upload-artifact@v4
         with:
           name: funkin-ps2-elf
           path: ps2/build/funkin-ps2.elf
+          if-no-files-found: error
+      - name: Upload USB test assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: funkin-ps2-test-assets
+          path: ps2/build/FNF-test-assets.zip
           if-no-files-found: error
