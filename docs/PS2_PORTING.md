@@ -93,7 +93,8 @@ A 60 FPS target is a performance objective, not a claim of achieved performance.
 - [x] Optional character atlas loading and basic animation playback.
 - [x] Static stage prop atlas loading and basic stage camera transform.
 - [x] Common FocusCamera/ZoomCamera events and character PlayAnimation/Hey! events.
-- [ ] Animated stage props, other event types and note skins.
+- [x] Hurt Note judgement, red rendering, damage and dodge reward.
+- [ ] Animated stage props, other event types and remaining note kinds.
 - [ ] Results, options and save data.
 
 ### P4 — Compatibility and optimization
