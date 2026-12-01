@@ -178,7 +178,19 @@ def pack_frames(frames: dict[str, Image.Image], max_size: int = 512):
         x += width + 2
         row_height = max(row_height, height)
 
-    return atlases, locations
+    # Crop each packed atlas to its used rectangle. The PS2 GS has only
+    # 4 MiB of VRAM, so avoiding unused 512x512 padding is important.
+    cropped_atlases = []
+    for atlas_index, atlas_image in enumerate(atlases):
+        used_frames = [
+            location for location in locations.values()
+            if location["atlas"] == atlas_index
+        ]
+        used_width = max(item["x"] + item["width"] for item in used_frames)
+        used_height = max(item["y"] + item["height"] for item in used_frames)
+        cropped_atlases.append(atlas_image.crop((0, 0, used_width, used_height)))
+
+    return cropped_atlases, locations
 
 
 def convert_character(input_root: Path, output_root: Path, character_id: str) -> Path:
