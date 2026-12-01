@@ -86,6 +86,11 @@ int main(void)
     assert(fnf_rhythm_judge(&state, 3, 10000000) == 3);
     assert(state.score == 1500);
 
+    /* GF Sing notes use normal judgement while the game routes their animation to GF. */
+    assert(fnf_rhythm_add_note_kind(&state, 11000000, 0, 0, FNF_PS2_NOTE_GF_SING));
+    assert(fnf_rhythm_judge(&state, 0, 11000000) == 3);
+    assert(state.score == 1850);
+
     puts("PS2 rhythm core tests: PASS");
     return 0;
 }
