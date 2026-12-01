@@ -212,6 +212,16 @@ void fnf_character_update(FnfCharacter *character, uint64_t now_us)
     if (animation->looped) {
         ticks %= animation->total_ticks;
     } else if (ticks >= animation->total_ticks) {
+        for (i = 0; i < character->animation_count; ++i) {
+            if (strcmp(character->animations[i].name, "idle") == 0 &&
+                character->animations[i].looped &&
+                character->animations[i].frame_count > 0) {
+                character->current_animation = i;
+                character->current_frame = 0;
+                character->animation_start_us = now_us;
+                return;
+            }
+        }
         ticks = animation->total_ticks - 1;
     }
 
