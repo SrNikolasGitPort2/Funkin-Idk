@@ -15,6 +15,41 @@ SPEC.loader.exec_module(converter)
 
 
 class StageConverterTests(unittest.TestCase):
+    def test_downscales_stage_when_props_exceed_eight_atlases(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "assets"
+            output = Path(temp) / "out"
+            stage_dir = root / "preload" / "data" / "stages"
+            image_dir = root / "shared" / "images"
+            stage_dir.mkdir(parents=True)
+            image_dir.mkdir(parents=True)
+
+            props = []
+            for index in range(9):
+                asset = f"large_prop_{index}"
+                props.append({
+                    "name": asset,
+                    "assetPath": asset,
+                    "position": [index * 10, 0],
+                    "scale": [1, 1],
+                })
+                Image.new(
+                    "RGBA", (508, 508),
+                    (index * 20, 255 - index * 20, 80, 255),
+                ).save(image_dir / f"{asset}.png")
+
+            (stage_dir / "crowded.json").write_text(json.dumps({
+                "name": "Crowded Stage",
+                "directory": "",
+                "props": props,
+            }), encoding="utf-8")
+
+            manifest_path = converter.convert_stage(root, output, "crowded")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertLessEqual(len(manifest["atlases"]), 8)
+            self.assertTrue(all(prop["frame"] is not None for prop in manifest["props"]))
+            self.assertGreater(manifest["props"][0]["scale"][0], 1.0)
+
     def test_converts_static_stage_props_and_preserves_layout(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "assets"
