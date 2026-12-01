@@ -70,11 +70,17 @@ python3 ps2/tools/create_test_package.py --output ps2/build/test-assets
 
 ## Bootable ISO and the single V1 release
 
-The CI pipeline now assembles a PlayStation 2 disc image named `Funkin-PS2-V1.iso` from the tested ELF and a converted selection of original base-game content. The ISO root contains `SYSTEM.CNF`, `FUNKIN.ELF`, `FNF/` and a short readme. The boot entry is `cdrom0:\FUNKIN.ELF;1`. The content job checks out the exact upstream assets submodule revision pinned by this repository and converts Tutorial, Bopeebo, Fresh and Dadbattle, plus Boyfriend, Daddy Dearest, Girlfriend and Main Stage.
+The CI pipeline now assembles a PlayStation 2 disc image named `Funkin-PS2-V1.iso` from the tested ELF and a converted selection of original base-game content. The ISO root contains `SYSTEM.CNF`, the game ELF named `SLUS_999.99` (an ID-style name that Open PS2 Loader expects), `FNF/` and a short readme. The boot entry is `cdrom0:\SLUS_999.99;1`. The content job checks out the exact upstream assets submodule revision pinned by this repository and converts Tutorial, Bopeebo, Fresh and Dadbattle, plus Boyfriend, Daddy Dearest, Girlfriend and Main Stage.
 
 Every branch build publishes the ISO as the `funkin-ps2-iso` Actions artifact for inspection and emulator testing. The public GitHub Release is intentionally reserved for one exact tag: **`V1`**. Pushing that tag triggers the release job, which attaches `Funkin-PS2-V1.iso` to the single release named **Friday Night Funkin' PS2 Port - V1**. Do not create version tags such as v1.0, V1.1 or V2.
 
 **Current package limitation:** the ISO contains only a selected set of four songs, three characters and one stage; it is not the complete FNF library. The build proves that the content converters and ISO packager run in CI, not that the game has booted in PCSX2 or on a physical PS2. Do not publish the `V1` tag until the remaining game systems/content and actual PCSX2/console tests are ready.
+
+### Running the ISO from OPL (USB)
+
+1. Format the USB drive as FAT32 and copy the ISO into the `DVD` folder (the ISO is small, so `CD` also works), renamed to `SLUS_999.99.Funkin-PS2-V1.iso`. The file name must start with the same ID as the boot file in `SYSTEM.CNF`.
+2. The ISO file must be contiguous on the drive (not fragmented). Copy it alone onto a freshly formatted drive, or defragment it. A fragmented ISO makes OPL hang on a black screen.
+3. Launch it from OPL's game list. When started from `cdrom0:` the ELF does not load its own USB drivers (OPL is already reading the ISO through USB) and reads assets from `cdrom0:/FNF`.
 
 ## Convert a chart
 

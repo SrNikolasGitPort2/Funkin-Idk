@@ -5,6 +5,7 @@
  *   argv[4]=opponent character package, argv[5]=stage package, argv[6]=GF package.
  * Menu mode reads catalogs and song packages from mass:/FNF.
  */
+#include <loadfile.h>
 #include <sifrpc.h>
 #include <stdio.h>
 
@@ -71,14 +72,22 @@ int main(int argc, char *argv[])
     GSGLOBAL *gs;
 
     sceSifInitRpc(0);
+    SifLoadFileInit();
 
-    filesystem_ready = fnf_filesystem_init();
-    pad_ready = fnf_pad_init();
-    audio_ready = fnf_audio_init();
+    /*
+     * Video first: if any IOP module below stalls under OPL, the screen shows
+     * the boot panel instead of staying completely black.
+     */
     if (!fnf_video_init()) {
         for (;;) { }
     }
     gs = fnf_video_get_global();
+    fnf_video_draw_boot_screen(0);
+
+    filesystem_ready = fnf_filesystem_init(argc > 0 ? argv[0] : 0);
+    fnf_video_draw_boot_screen(0);
+    pad_ready = fnf_pad_init();
+    audio_ready = fnf_audio_init();
 
     if (argc >= 3 && filesystem_ready && audio_ready) {
         if (argc >= 6 && fnf_stage_load(gs, argv[5], &game_stage)) {
@@ -95,6 +104,7 @@ int main(int argc, char *argv[])
         }
         game_ready = fnf_game_start(argv[1], argv[2]);
     } else {
+        fnf_menu_set_booted_from_disc(fnf_filesystem_booted_from_disc());
         fnf_menu_init_from_root(&game_menu);
         menu_ready = 1;
     }

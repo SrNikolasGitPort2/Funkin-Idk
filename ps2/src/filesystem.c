@@ -12,6 +12,7 @@
 #include <loadfile.h>
 #include <sbv_patches.h>
 #include <stdint.h>
+#include <string.h>
 
 extern unsigned char _binary_build_iomanX_irx_start[] __attribute__((aligned(64)));
 extern unsigned char _binary_build_iomanX_irx_end[];
@@ -21,6 +22,20 @@ extern unsigned char _binary_build_usbd_irx_start[] __attribute__((aligned(64)))
 extern unsigned char _binary_build_usbd_irx_end[];
 extern unsigned char _binary_build_usbhdfsd_irx_start[] __attribute__((aligned(64)));
 extern unsigned char _binary_build_usbhdfsd_irx_end[];
+
+static int booted_from_disc;
+
+static int starts_with_nocase(const char *text, const char *prefix)
+{
+    while (*prefix != '\0') {
+        char a = *text++;
+        char b = *prefix++;
+        if (a >= 'A' && a <= 'Z') a = (char)(a - 'A' + 'a');
+        if (b >= 'A' && b <= 'Z') b = (char)(b - 'A' + 'a');
+        if (a != b) return 0;
+    }
+    return 1;
+}
 
 static int load_module_if_missing(
     const char *module_name,
@@ -44,8 +59,30 @@ static int load_module_if_missing(
     return module_id >= 0 && module_result >= 0;
 }
 
-int fnf_filesystem_init(void)
+/* True when some USB mass-storage stack is already running on the IOP. */
+static int usb_stack_already_loaded(void)
 {
+    static const char *const names[] = {
+        "USB_driver", "usbd", "usbhdfsd", "usbmass_bd", "bdm", "bdmfs_fatfs"
+    };
+    size_t i;
+    for (i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
+        if (SifSearchModuleByName(names[i]) >= 0) return 1;
+    }
+    return 0;
+}
+
+int fnf_filesystem_booted_from_disc(void)
+{
+    return booted_from_disc;
+}
+
+int fnf_filesystem_init(const char *boot_path)
+{
+    booted_from_disc = boot_path != NULL &&
+        (starts_with_nocase(boot_path, "cdrom") ||
+         starts_with_nocase(boot_path, "host"));
+
     sbv_patch_enable_lmb();
 
     if (!load_module_if_missing(
@@ -61,6 +98,13 @@ int fnf_filesystem_init(void)
     )) return 0;
 
     if (fileXioInit() != 0) return 0;
+
+    /*
+     * Booted from a disc image (OPL/PCSX2): the assets are on cdrom0:. Do not
+     * load usbd/usbhdfsd. OPL serves the ISO from USB itself, and a second
+     * USB stack resets the bus, so the ISO disappears and boot hangs.
+     */
+    if (booted_from_disc || usb_stack_already_loaded()) return 1;
 
     if (!load_module_if_missing(
         "USB_driver",
