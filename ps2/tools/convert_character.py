@@ -329,19 +329,18 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
     output_dir = output_root / "characters" / character_id
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Downsample source frames for the first PS2 build's strict GS VRAM budget. The runtime
-    # compensates with renderScalePercent so the character keeps its intended
-    # on-screen size while using substantially less texture memory.
-    render_scale_percent = 300
-    source_scale = 1.0 / (render_scale_percent / 100.0)
-
+    # Adaptively reduce every character atlas until the complete character
+    # fits the PS2's eight-atlas limit. The runtime compensates with
+    # renderScalePercent, preserving the intended on-screen dimensions.
     asset_records = {}
     frames_by_asset = {}
-    all_atlases = []
+    source_frames_by_asset = {}
+    labels_by_asset = {}
     for asset_path in asset_paths:
         asset_dir = resolve_asset_path(input_root, asset_path)
         frames, labels = load_atlas(asset_dir)
         frames_by_asset[asset_path] = frames
+        labels_by_asset[asset_path] = labels
         required_frame_names = set()
         for animation_index, animation in enumerate(animation_defs):
             if animation_index not in selected_indices:
@@ -352,17 +351,29 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
             required_frame_names.update(
                 animation_frame_names(frames, str(animation.get("prefix", "")), labels)
             )
-        # Keep only frames actually used by the selected animations. If the
-        # atlas has no matching animation labels, retain its frames so the
-        # resulting package remains diagnosable rather than silently empty.
         if required_frame_names:
             frames = {
                 frame_name: frame
                 for frame_name, frame in frames.items()
                 if frame_name in required_frame_names
             }
-        if source_scale != 1.0:
-            frames = {
+        if not frames:
+            raise ValueError(
+                f"{character_id}: no sprite frames matched selected animations "
+                f"for asset {asset_path}"
+            )
+        source_frames_by_asset[asset_path] = frames
+
+    render_scale_percent = 300
+    all_atlases = []
+    for attempt_scale in range(3, 9):
+        render_scale_percent = attempt_scale * 100
+        source_scale = 1.0 / attempt_scale
+        all_atlases = []
+        pending_records = {}
+        for asset_path in asset_paths:
+            frames = source_frames_by_asset[asset_path]
+            resized_frames = {
                 frame_name: frame.resize(
                     (max(1, int(round(frame.width * source_scale))),
                      max(1, int(round(frame.height * source_scale)))),
@@ -370,15 +381,23 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
                 )
                 for frame_name, frame in frames.items()
             }
-        atlases, locations = pack_frames(frames)
-        atlas_base = len(all_atlases)
-        all_atlases.extend(atlases)
-        asset_records[asset_path] = {
-            "atlasBase": atlas_base,
-            "atlasCount": len(atlases),
-            "frames": locations,
-            "labels": labels,
-        }
+            atlases, locations = pack_frames(resized_frames)
+            atlas_base = len(all_atlases)
+            all_atlases.extend(atlases)
+            pending_records[asset_path] = {
+                "atlasBase": atlas_base,
+                "atlasCount": len(atlases),
+                "frames": locations,
+                "labels": labels_by_asset[asset_path],
+            }
+        if len(all_atlases) <= 8:
+            asset_records = pending_records
+            break
+    else:
+        raise ValueError(
+            f"{character_id}: still needs {len(all_atlases)} atlases after "
+            "maximum 8x downsampling; split the character or implement texture streaming"
+        )
 
     atlas_files = []
     for index, atlas in enumerate(all_atlases):
