@@ -27,7 +27,10 @@ class CharacterConverterTests(unittest.TestCase):
             (character_dir / "test.json").write_text("\ufeff" + json.dumps({
                 "name": "Test",
                 "assetPath": "shared:characters/test",
-                "animations": [{"name": "idle", "prefix": "Idle"}],
+                "animations": [
+                    {"name": "idle", "prefix": "Idle"},
+                    {"name": "death", "prefix": "Death", "assetPath": "shared:characters/test-variant"},
+                ],
             }), encoding="utf-8")
             (sprite_dir / "Animation.json").write_text(json.dumps({
                 "AN": {"TL": {"L": [{"FR": [{"N": "Idle", "I": 0, "DU": 2}]}]}}
@@ -46,6 +49,7 @@ class CharacterConverterTests(unittest.TestCase):
             self.assertEqual(len(manifest["atlases"]), 1)
             self.assertEqual(manifest["animations"][0]["name"], "idle")
             self.assertEqual(len(manifest["animations"][0]["frames"]), 2)
+            self.assertEqual(manifest["excludedAnimations"], ["death"])
             atlas_path = manifest_path.parent / manifest["atlases"][0]
             self.assertTrue(atlas_path.is_file())
             atlas_header = struct.unpack("<8sHHHHHHHHI", atlas_path.read_bytes()[:28])
