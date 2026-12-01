@@ -143,7 +143,40 @@ def convert_stage(input_root: Path, output_root: Path, stage_id: str) -> Path:
                 )
             prop_sources[index] = frame_name
 
-    atlases, locations = pack_frames(frames, 512)
+    # Stages can contain many large background props. Progressively reduce
+    # their texture resolution until the stage fits the same eight-atlas
+    # budget used by the PS2 runtime, while compensating each prop's draw scale.
+    atlases = []
+    locations = {}
+    chosen_factor = 1.0
+    for factor in (1.0, 0.85, 0.70, 0.60, 0.50, 0.40, 0.30, 0.25):
+        candidate_frames = {
+            name: frame if factor == 1.0 else frame.resize(
+                (max(1, int(round(frame.width * factor))),
+                 max(1, int(round(frame.height * factor)))),
+                Image.Resampling.LANCZOS,
+            )
+            for name, frame in frames.items()
+        }
+        candidate_atlases, candidate_locations = pack_frames(candidate_frames, 512)
+        if len(candidate_atlases) <= 8:
+            atlases, locations, chosen_factor = (
+                candidate_atlases, candidate_locations, factor
+            )
+            break
+    else:
+        raise ValueError(
+            f"stage {stage_id}: props still need more than 8 atlases "
+            "after 4x downsampling"
+        )
+
+    if chosen_factor != 1.0:
+        for index, scales in list(prop_resize_scales.items()):
+            prop_resize_scales[index] = (
+                scales[0] / chosen_factor,
+                scales[1] / chosen_factor,
+            )
+
     atlas_files = []
     for index, atlas in enumerate(atlases):
         filename = f"atlas_{index:02d}.fnftex"
