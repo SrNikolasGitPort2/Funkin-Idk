@@ -82,8 +82,8 @@ def convert_song(assets_root: Path, output_root: Path, song_id: str,
     if not metadata_path.is_file() or not chart_path.is_file():
         raise FileNotFoundError(f"missing metadata/chart JSON in {song_data_dir}")
 
-    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-    chart = json.loads(chart_path.read_text(encoding="utf-8"))
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8-sig"))
+    chart = json.loads(chart_path.read_text(encoding="utf-8-sig"))
     available = chart.get("notes", {})
     if difficulties is None:
         difficulties = metadata.get("playData", {}).get("difficulties") or sorted(available.keys())
