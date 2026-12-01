@@ -36,6 +36,12 @@ jobs:
         run: |
           python3 tools/create_test_package.py --output build/test-assets
           python3 -c "import shutil; shutil.make_archive('build/FNF-test-assets', 'zip', root_dir='build/test-assets', base_dir='FNF')"
+      - name: Upload USB test assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: funkin-ps2-test-assets
+          path: ps2/build/FNF-test-assets.zip
+          if-no-files-found: error
 
   ps2-elf:
     runs-on: ubuntu-latest
@@ -56,10 +62,4 @@ jobs:
         with:
           name: funkin-ps2-elf
           path: ps2/build/funkin-ps2.elf
-          if-no-files-found: error
-      - name: Upload USB test assets
-        uses: actions/upload-artifact@v4
-        with:
-          name: funkin-ps2-test-assets
-          path: ps2/build/FNF-test-assets.zip
           if-no-files-found: error
