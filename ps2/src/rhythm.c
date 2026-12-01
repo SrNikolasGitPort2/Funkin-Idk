@@ -24,6 +24,8 @@ void fnf_rhythm_init(FnfRhythmState *state)
     state->goods = 0;
     state->perfects = 0;
     state->holds_completed = 0;
+    state->hurt_hits = 0;
+    state->hurt_dodges = 0;
     state->health = 500;
 
     for (i = 0; i < FNF_PS2_MAX_NOTES; ++i) {
@@ -31,16 +33,17 @@ void fnf_rhythm_init(FnfRhythmState *state)
         state->notes[i].sustain_end_us = 0;
         state->notes[i].sustain_us = 0;
         state->notes[i].lane = 0;
+        state->notes[i].kind = FNF_PS2_NOTE_NORMAL;
         state->notes[i].judged = 0;
         state->notes[i].holding = 0;
     }
 }
 
-int fnf_rhythm_add_note_ex(FnfRhythmState *state, uint64_t time_us, uint8_t lane, uint32_t sustain_us)
+int fnf_rhythm_add_note_kind(FnfRhythmState *state, uint64_t time_us, uint8_t lane, uint32_t sustain_us, uint8_t kind)
 {
     FnfPs2Note *note;
 
-    if (state == NULL || lane >= FNF_PS2_LANES ||
+    if (state == NULL || lane >= FNF_PS2_LANES || kind > FNF_PS2_NOTE_HURT ||
         state->note_count >= FNF_PS2_MAX_NOTES) {
         return 0;
     }
@@ -50,9 +53,15 @@ int fnf_rhythm_add_note_ex(FnfRhythmState *state, uint64_t time_us, uint8_t lane
     note->sustain_us = sustain_us;
     note->sustain_end_us = time_us + (uint64_t)sustain_us;
     note->lane = lane;
+    note->kind = kind;
     note->judged = 0;
     note->holding = 0;
     return 1;
+}
+
+int fnf_rhythm_add_note_ex(FnfRhythmState *state, uint64_t time_us, uint8_t lane, uint32_t sustain_us)
+{
+    return fnf_rhythm_add_note_kind(state, time_us, lane, sustain_us, FNF_PS2_NOTE_NORMAL);
 }
 
 int fnf_rhythm_add_note(FnfRhythmState *state, uint64_t time_us, uint8_t lane)
@@ -84,6 +93,16 @@ int fnf_rhythm_judge(FnfRhythmState *state, uint8_t lane, uint64_t now_us)
     }
 
     if (best_index < 0) return 0;
+
+    if (state->notes[best_index].kind == FNF_PS2_NOTE_HURT) {
+        state->notes[best_index].judged = 1;
+        ++state->judged_count;
+        ++state->misses;
+        ++state->hurt_hits;
+        state->combo = 0;
+        fnf_rhythm_change_health(state, -150);
+        return 5;
+    }
 
     if (state->notes[best_index].sustain_us > 0) {
         state->notes[best_index].holding = 1;
@@ -148,9 +167,15 @@ void fnf_rhythm_update(FnfRhythmState *state, uint64_t now_us, uint8_t held_lane
         if (now_us > note->time_us + FNF_PS2_BAD_WINDOW_US) {
             note->judged = 1;
             ++state->judged_count;
-            ++state->misses;
-            fnf_rhythm_change_health(state, -100);
-            state->combo = 0;
+            if (note->kind == FNF_PS2_NOTE_HURT) {
+                ++state->hurt_dodges;
+                state->score += 100;
+                fnf_rhythm_change_health(state, 10);
+            } else {
+                ++state->misses;
+                fnf_rhythm_change_health(state, -100);
+                state->combo = 0;
+            }
         }
     }
 }
@@ -173,6 +198,11 @@ void fnf_rhythm_autoplay(FnfRhythmState *state, uint64_t now_us)
         if (now_us >= finish_time) {
             note->judged = 1;
             ++state->judged_count;
+            if (note->kind == FNF_PS2_NOTE_HURT) {
+                ++state->hurt_dodges;
+                state->score += 100;
+                fnf_rhythm_change_health(state, 10);
+            }
         }
     }
 }
