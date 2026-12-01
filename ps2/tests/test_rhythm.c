@@ -81,6 +81,11 @@ int main(void)
     assert(state.score == 1150);
     assert(state.hurt_hits == 1);
 
+    /* No Animation notes retain normal judgement without requiring a sing animation. */
+    assert(fnf_rhythm_add_note_kind(&state, 10000000, 3, 0, FNF_PS2_NOTE_NO_ANIMATION));
+    assert(fnf_rhythm_judge(&state, 3, 10000000) == 3);
+    assert(state.score == 1500);
+
     puts("PS2 rhythm core tests: PASS");
     return 0;
 }
