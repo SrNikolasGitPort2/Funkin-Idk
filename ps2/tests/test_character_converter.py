@@ -15,6 +15,14 @@ SPEC.loader.exec_module(converter)
 
 
 class CharacterConverterTests(unittest.TestCase):
+    def test_deduplicates_repeated_animation_frames(self):
+        repeated = Image.new("RGBA", (120, 120), (20, 40, 60, 255))
+        frames = {f"pose-{index:03d}": repeated.copy() for index in range(40)}
+        atlases, locations = converter.pack_frames(frames)
+        self.assertEqual(len(atlases), 1)
+        self.assertEqual(len({(item["atlas"], item["x"], item["y"]) for item in locations.values()}), 1)
+        self.assertEqual(len(locations), 40)
+
     def test_converts_legacy_sparrow_xml_character_atlas(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "assets"
