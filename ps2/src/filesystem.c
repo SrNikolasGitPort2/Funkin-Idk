@@ -22,6 +22,12 @@ extern unsigned char _binary_build_usbd_irx_start[] __attribute__((aligned(64)))
 extern unsigned char _binary_build_usbd_irx_end[];
 extern unsigned char _binary_build_usbhdfsd_irx_start[] __attribute__((aligned(64)));
 extern unsigned char _binary_build_usbhdfsd_irx_end[];
+extern unsigned char _binary_build_bdm_irx_start[] __attribute__((aligned(64)));
+extern unsigned char _binary_build_bdm_irx_end[];
+extern unsigned char _binary_build_usbmass_bd_irx_start[] __attribute__((aligned(64)));
+extern unsigned char _binary_build_usbmass_bd_irx_end[];
+extern unsigned char _binary_build_bdmfs_fatfs_irx_start[] __attribute__((aligned(64)));
+extern unsigned char _binary_build_bdmfs_fatfs_irx_end[];
 
 static int booted_from_disc;
 
@@ -106,6 +112,12 @@ int fnf_filesystem_init(const char *boot_path)
      */
     if (booted_from_disc || usb_stack_already_loaded()) return 1;
 
+    /*
+     * Direct USB boot uses the modern BDM stack instead of legacy usbhdfsd.
+     * bdmfs_fatfs is built with exFAT support in current PS2SDK releases;
+     * it also mounts FAT12/16/32 volumes. OPL/disc boot returns above so
+     * its already-running USB stack is never reset.
+     */
     if (!load_module_if_missing(
         "USB_driver",
         _binary_build_usbd_irx_start,
@@ -113,9 +125,21 @@ int fnf_filesystem_init(const char *boot_path)
     )) return 0;
 
     if (!load_module_if_missing(
-        "usbhdfsd",
-        _binary_build_usbhdfsd_irx_start,
-        _binary_build_usbhdfsd_irx_end
+        "bdm",
+        _binary_build_bdm_irx_start,
+        _binary_build_bdm_irx_end
+    )) return 0;
+
+    if (!load_module_if_missing(
+        "usbmass_bd",
+        _binary_build_usbmass_bd_irx_start,
+        _binary_build_usbmass_bd_irx_end
+    )) return 0;
+
+    if (!load_module_if_missing(
+        "bdmfs_fatfs",
+        _binary_build_bdmfs_fatfs_irx_start,
+        _binary_build_bdmfs_fatfs_irx_end
     )) return 0;
 
     return 1;
