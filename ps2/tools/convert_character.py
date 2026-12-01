@@ -100,7 +100,13 @@ def resolve_asset_path(root: Path, asset_path: str) -> Path:
         if namespace not in ("shared", "preload"):
             raise ValueError(f"unsupported asset namespace: {namespace}")
         return root / namespace / "images" / relative
-    return root / "preload" / "images" / asset_path
+    preload_path = root / "preload" / "images" / asset_path
+    if preload_path.exists():
+        return preload_path
+    shared_path = root / "shared" / "images" / asset_path
+    if shared_path.exists():
+        return shared_path
+    return preload_path
 
 
 def load_atlas(asset_dir: Path):
