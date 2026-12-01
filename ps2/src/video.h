@@ -9,6 +9,7 @@
 
 int fnf_video_init(void);
 void fnf_video_draw_boot_screen(uint8_t active_lane_mask);
+void fnf_video_draw_startup_status(const char *status);
 void fnf_video_draw_menu(const FnfMenuState *menu);
 void fnf_video_draw_pause(void);
 GSGLOBAL *fnf_video_get_global(void);
