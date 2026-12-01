@@ -4,6 +4,7 @@
  */
 #include "chart.h"
 
+#include <math.h>
 #include <string.h>
 
 #if defined(__GNUC__)
@@ -74,7 +75,7 @@ int fnf_chart_load(FILE *stream, FnfChart *chart)
     for (i = 0; i < chart->tempo_count; ++i) {
         FnfChartWireTempo wire;
         if (fread(&wire, sizeof(wire), 1, stream) != 1) return 0;
-        if (wire.bpm <= 0.0f || wire.numerator == 0 || wire.denominator == 0) return 0;
+        if (!isfinite(wire.bpm) || wire.bpm <= 0.0f || wire.numerator == 0 || wire.denominator == 0) return 0;
         chart->tempos[i].time_us = wire.time_us;
         chart->tempos[i].bpm = wire.bpm;
         chart->tempos[i].numerator = wire.numerator;
@@ -103,7 +104,8 @@ int fnf_chart_load(FILE *stream, FnfChart *chart)
     for (i = 0; i < chart->event_count; ++i) {
         FnfChartWireEvent wire;
         if (fread(&wire, sizeof(wire), 1, stream) != 1) return 0;
-        if (wire.name_length >= sizeof(chart->events[i].name)) return 0;
+        if (wire.name_length >= sizeof(chart->events[i].name) ||
+            !isfinite(wire.value1) || !isfinite(wire.value2)) return 0;
         if (fread(chart->events[i].name, 1, wire.name_length, stream) != wire.name_length) return 0;
         chart->events[i].name[wire.name_length] = '\0';
         chart->events[i].time_us = wire.time_us;
