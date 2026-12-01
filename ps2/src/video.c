@@ -192,6 +192,22 @@ static void fnf_video_draw_centered_text(GSGLOBAL *gs, const char *value, float 
     fnf_video_draw_text(gs, value, (640.0f - width) * 0.5f, y, scale, color);
 }
 
+void fnf_video_draw_startup_status(const char *status)
+{
+    static const u64 black = GS_SETREG_RGBAQ(4, 4, 8, 0x80, 0);
+    static const u64 white = GS_SETREG_RGBAQ(245, 245, 255, 0x80, 0);
+    static const u64 accent = GS_SETREG_RGBAQ(90, 205, 255, 0x80, 0);
+
+    if (gs_global == 0) return;
+    gsKit_clear(gs_global, black);
+    fnf_video_draw_centered_text(gs_global, "FRIDAY NIGHT FUNKIN", 150.0f, 3.0f, white);
+    fnf_video_draw_centered_text(gs_global, "PS2 STARTUP", 190.0f, 2.0f, accent);
+    fnf_video_draw_centered_text(gs_global, status != 0 ? status : "PLEASE WAIT", 260.0f, 1.8f, white);
+    gsKit_sync_flip(gs_global);
+    gsKit_queue_exec(gs_global);
+    gsKit_queue_reset(gs_global->Per_Queue);
+}
+
 static void fnf_video_draw_strumline(
     const FnfRhythmState *state,
     uint64_t now_us,
