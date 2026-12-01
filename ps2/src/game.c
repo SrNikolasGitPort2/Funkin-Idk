@@ -67,6 +67,7 @@ static uint8_t fnf_game_candidate_kind(
 static void fnf_game_update_opponent_animations(
     FnfRhythmState *state,
     FnfCharacter *character,
+    FnfCharacter *girlfriend_character,
     uint64_t now_us
 )
 {
@@ -77,7 +78,9 @@ static void fnf_game_update_opponent_animations(
         FnfPs2Note *note = &state->notes[i];
         if (note->judged || note->animation_played || note->time_us > now_us) continue;
         note->animation_played = 1;
-        if (note->kind != FNF_PS2_NOTE_HURT && note->kind != FNF_PS2_NOTE_NO_ANIMATION) {
+        if (note->kind == FNF_PS2_NOTE_GF_SING) {
+            fnf_game_play_sing(girlfriend_character, note->lane, 0, now_us);
+        } else if (note->kind != FNF_PS2_NOTE_HURT && note->kind != FNF_PS2_NOTE_NO_ANIMATION) {
             fnf_game_play_sing(
                 character,
                 note->lane,
@@ -127,7 +130,8 @@ void fnf_game_camera_offset(float *x, float *y)
 static void fnf_game_process_events(
     uint64_t now_us,
     FnfCharacter *player_character,
-    FnfCharacter *opponent_character
+    FnfCharacter *opponent_character,
+    FnfCharacter *girlfriend_character
 )
 {
     while (next_event_index < game_chart.event_count &&
@@ -164,6 +168,8 @@ static void fnf_game_process_events(
                     (void)fnf_character_play(opponent_character, event->name, now_us);
                 } else if (event->target == 1 && player_character != 0) {
                     (void)fnf_character_play(player_character, event->name, now_us);
+                } else if (event->target == 2 && girlfriend_character != 0) {
+                    (void)fnf_character_play(girlfriend_character, event->name, now_us);
                 }
                 break;
 
@@ -172,6 +178,8 @@ static void fnf_game_process_events(
                     (void)fnf_character_play(opponent_character, "hey", now_us);
                 } else if (event->target == 1 && player_character != 0) {
                     (void)fnf_character_play(player_character, "hey", now_us);
+                } else if (event->target == 2 && girlfriend_character != 0) {
+                    (void)fnf_character_play(girlfriend_character, "hey", now_us);
                 }
                 break;
 
@@ -214,6 +222,8 @@ int fnf_game_start(const char *chart_path, const char *audio_path)
                 note_kind = FNF_PS2_NOTE_ALT_ANIMATION;
             } else if (strcmp(kind_name, "No Animation") == 0) {
                 note_kind = FNF_PS2_NOTE_NO_ANIMATION;
+            } else if (strcmp(kind_name, "GF Sing") == 0) {
+                note_kind = FNF_PS2_NOTE_GF_SING;
             }
         }
 
@@ -240,23 +250,26 @@ void fnf_game_update(
     uint8_t pressed_lanes,
     uint8_t held_lanes,
     FnfCharacter *player_character,
-    FnfCharacter *opponent_character
+    FnfCharacter *opponent_character,
+    FnfCharacter *girlfriend_character
 )
 {
     uint8_t lane;
 
     if (!game_ready) return;
 
-    fnf_game_process_events(audio_time_us, player_character, opponent_character);
+    fnf_game_process_events(audio_time_us, player_character, opponent_character, girlfriend_character);
     fnf_rhythm_update(&game_rhythm, audio_time_us, held_lanes);
-    fnf_game_update_opponent_animations(&opponent_rhythm, opponent_character, audio_time_us);
+    fnf_game_update_opponent_animations(&opponent_rhythm, opponent_character, girlfriend_character, audio_time_us);
     fnf_rhythm_autoplay(&opponent_rhythm, audio_time_us);
 
     for (lane = 0; lane < FNF_PS2_LANES; ++lane) {
         if (pressed_lanes & (1u << lane)) {
             uint8_t note_kind = fnf_game_candidate_kind(&game_rhythm, lane, audio_time_us);
             int judgement = fnf_rhythm_judge(&game_rhythm, lane, audio_time_us);
-            if (judgement > 0 && judgement != 5 && note_kind != FNF_PS2_NOTE_NO_ANIMATION) {
+            if (judgement > 0 && judgement != 5 && note_kind == FNF_PS2_NOTE_GF_SING) {
+                fnf_game_play_sing(girlfriend_character, lane, 0, audio_time_us);
+            } else if (judgement > 0 && judgement != 5 && note_kind != FNF_PS2_NOTE_NO_ANIMATION) {
                 fnf_game_play_sing(
                     player_character,
                     lane,
