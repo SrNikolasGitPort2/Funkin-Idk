@@ -29,7 +29,7 @@ EVENT_ZOOM_CAMERA = 2
 EVENT_PLAY_ANIMATION = 3
 EVENT_HEY = 4
 EVENT_CAMERA_FOLLOW_POS = 5
-MAX_EVENTS = 256
+MAX_EVENTS = 2048
 
 
 def _milliseconds_to_us(value: Any, label: str) -> int:
