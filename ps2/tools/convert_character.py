@@ -104,8 +104,10 @@ def resolve_asset_path(root: Path, asset_path: str) -> Path:
     if preload_path.exists():
         return preload_path
     shared_path = root / "shared" / "images" / asset_path
-    if shared_path.exists():
+    if shared_path.exists() or shared_path.with_suffix(".xml").is_file() or shared_path.with_suffix(".png").is_file():
         return shared_path
+    if preload_path.exists() or preload_path.with_suffix(".xml").is_file() or preload_path.with_suffix(".png").is_file():
+        return preload_path
     return preload_path
 
 
