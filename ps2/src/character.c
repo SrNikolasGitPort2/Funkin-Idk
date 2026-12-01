@@ -77,7 +77,11 @@ int fnf_character_load(GSGLOBAL *gs_global, const char *directory, FnfCharacter 
         return 0;
     }
 
-    character->render_scale = header.reserved >= 100 && header.reserved <= 300\n        ? (float)header.reserved / 100.0f\n        : 1.0f;\n    character->atlas_count = header.atlas_count;\n    character->animation_count = header.animation_count;
+    character->render_scale = header.reserved >= 100 && header.reserved <= 300
+        ? (float)header.reserved / 100.0f
+        : 1.0f;
+    character->atlas_count = header.atlas_count;
+    character->animation_count = header.animation_count;
     character->flip_x = (uint8_t)(header.flags & 1u);
     character->offset_x = header.offset_x;
     character->offset_y = header.offset_y;
@@ -259,7 +263,10 @@ void fnf_character_draw(
     frame = &animation->frames[character->current_frame];
     if (frame->atlas >= character->atlas_count) return;
 
-    scale *= character->render_scale > 0.0f ? character->render_scale : 1.0f;\n    draw_x = x - ((float)character->offset_x + (float)animation->offset_x) * scale;\n    draw_y = y - ((float)character->offset_y + (float)animation->offset_y) * scale;\n
+    scale *= character->render_scale > 0.0f ? character->render_scale : 1.0f;
+    draw_x = x - ((float)character->offset_x + (float)animation->offset_x) * scale;
+    draw_y = y - ((float)character->offset_y + (float)animation->offset_y) * scale;
+
     fnf_texture_draw_region(
         gs_global,
         &character->atlases[frame->atlas],
