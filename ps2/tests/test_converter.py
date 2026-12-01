@@ -54,6 +54,7 @@ class ConverterTests(unittest.TestCase):
             "events": [
                 {"t": 0, "e": "FocusCamera", "v": {"char": 1, "x": 12, "y": -4}},
                 {"t": 100, "e": "ZoomCamera", "v": {"zoom": 1.3, "duration": 4}},
+                {"t": 150, "e": "Camera Follow Pos", "v": [20, -10]},
                 {"t": 200, "e": "PlayAnimation", "v": {"target": "dad", "anim": "cheer"}},
                 {"t": 300, "e": "UnimplementedEvent", "v": 1},
             ],
@@ -65,7 +66,7 @@ class ConverterTests(unittest.TestCase):
             "normal",
         )
         header = converter.HEADER.unpack_from(data)
-        self.assertEqual(header[6], 4)
+        self.assertEqual(header[6], 5)
         self.assertTrue(header[7] & converter.FLAG_HAS_UNPORTED_EVENTS)
 
         offset = converter.HEADER.size + converter.TEMPO.size
@@ -78,6 +79,11 @@ class ConverterTests(unittest.TestCase):
         self.assertEqual(zoom[1], converter.EVENT_ZOOM_CAMERA)
         self.assertAlmostEqual(zoom[4], 1.3)
         self.assertAlmostEqual(zoom[5], 4.0)
+
+        offset += converter.EVENT.size
+        camera_follow = converter.EVENT.unpack_from(data, offset)
+        self.assertEqual(camera_follow[1], converter.EVENT_CAMERA_FOLLOW_POS)
+        self.assertEqual(camera_follow[4:], (20.0, -10.0))
 
         offset += converter.EVENT.size
         animation = converter.EVENT.unpack_from(data, offset)
