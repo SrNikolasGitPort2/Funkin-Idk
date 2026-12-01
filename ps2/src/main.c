@@ -72,13 +72,23 @@ int main(int argc, char *argv[])
 
     sceSifInitRpc(0);
 
-    filesystem_ready = fnf_filesystem_init();
-    pad_ready = fnf_pad_init();
-    audio_ready = fnf_audio_init();
+    /* Start video before optional IOP services so startup failures are visible. */
     if (!fnf_video_init()) {
         for (;;) { }
     }
     gs = fnf_video_get_global();
+
+    fnf_video_draw_startup_status("INITIALIZING FILE SYSTEM");
+    filesystem_ready = fnf_filesystem_init();
+    fnf_video_draw_startup_status(filesystem_ready ? "FILE SYSTEM READY" : "FILE SYSTEM LIMITED");
+
+    fnf_video_draw_startup_status("INITIALIZING CONTROLLER");
+    pad_ready = fnf_pad_init();
+    fnf_video_draw_startup_status(pad_ready ? "CONTROLLER READY" : "CONTROLLER NOT FOUND");
+
+    fnf_video_draw_startup_status("INITIALIZING AUDIO");
+    audio_ready = fnf_audio_init();
+    fnf_video_draw_startup_status(audio_ready ? "AUDIO READY" : "AUDIO DISABLED");
 
     if (argc >= 3 && filesystem_ready && audio_ready) {
         if (argc >= 6 && fnf_stage_load(gs, argv[5], &game_stage)) {
