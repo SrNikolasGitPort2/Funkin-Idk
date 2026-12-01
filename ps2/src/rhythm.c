@@ -44,7 +44,7 @@ int fnf_rhythm_add_note_kind(FnfRhythmState *state, uint64_t time_us, uint8_t la
 {
     FnfPs2Note *note;
 
-    if (state == NULL || lane >= FNF_PS2_LANES || kind > FNF_PS2_NOTE_ALT_ANIMATION ||
+    if (state == NULL || lane >= FNF_PS2_LANES || kind > FNF_PS2_NOTE_NO_ANIMATION ||
         state->note_count >= FNF_PS2_MAX_NOTES) {
         return 0;
     }
