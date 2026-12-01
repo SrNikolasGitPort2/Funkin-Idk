@@ -162,7 +162,7 @@ static void fnf_video_draw_centered_text(GSGLOBAL *gs, const char *value, float 
     fnf_video_draw_text(gs, value, (640.0f - width) * 0.5f, y, scale, color);
 }
 
-void fnf_video_draw_loading(uint8_t percent, const char *status)
+static void fnf_video_draw_loading_frame(uint8_t percent, const char *status)
 {
     static const u64 background = GS_SETREG_RGBAQ(5, 7, 14, 0x80, 0);
     static const u64 panel = GS_SETREG_RGBAQ(18, 24, 42, 0x80, 0);
@@ -170,10 +170,7 @@ void fnf_video_draw_loading(uint8_t percent, const char *status)
     static const u64 fill = GS_SETREG_RGBAQ(45, 170, 255, 0x80, 0);
     static const u64 white = GS_SETREG_RGBAQ(245, 248, 255, 0x80, 0);
     static const u64 muted = GS_SETREG_RGBAQ(130, 150, 180, 0x80, 0);
-    float bar_width;
-    if (gs_global == 0) return;
-    if (percent > 100) percent = 100;
-    bar_width = 440.0f * ((float)percent / 100.0f);
+    float bar_width = 440.0f * ((float)percent / 100.0f);
 
     gsKit_clear(gs_global, background);
     gsKit_prim_sprite(gs_global, 64.0f, 82.0f, 576.0f, 354.0f, 1, panel);
@@ -187,6 +184,21 @@ void fnf_video_draw_loading(uint8_t percent, const char *status)
     fnf_video_draw_number(gs_global, percent, 306.0f, 320.0f, 3, 2.0f, white);
     fnf_video_draw_text(gs_global, "%", 350.0f, 320.0f, 2.0f, white);
     fnf_video_draw_centered_text(gs_global, "PLEASE WAIT", 382.0f, 1.5f, muted);
+}
+
+void fnf_video_draw_loading(uint8_t percent, const char *status)
+{
+    if (gs_global == 0) return;
+    if (percent > 100) percent = 100;
+
+    /*
+     * gsKit's first flip can expose the previous/empty buffer. Present two
+     * complete frames so the loader is visible before any blocking I/O,
+     * matching the proven double-present boot diagnostic path.
+     */
+    fnf_video_draw_loading_frame(percent, status);
+    fnf_video_present();
+    fnf_video_draw_loading_frame(percent, status);
     fnf_video_present();
 }
 
