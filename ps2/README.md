@@ -70,7 +70,7 @@ python3 ps2/tools/create_test_package.py --output ps2/build/test-assets
 
 ## Bootable ISO and the single V1 release
 
-The CI pipeline now assembles a PlayStation 2 disc image named `Funkin-PS2-V1.iso` from the same tested ELF and generated test-asset package. The ISO root contains `SYSTEM.CNF`, `FUNKIN.ELF`, `FNF/` and a short readme. The boot entry is `cdrom0:\\FUNKIN.ELF;1`.
+The CI pipeline now assembles a PlayStation 2 disc image named `Funkin-PS2-V1.iso` from the same tested ELF and generated test-asset package. The ISO root contains `SYSTEM.CNF`, `FUNKIN.ELF`, `FNF/` and a short readme. The boot entry is `cdrom0:\FUNKIN.ELF;1`.
 
 Every branch build publishes the ISO as the `funkin-ps2-iso` Actions artifact for inspection and emulator testing. The public GitHub Release is intentionally reserved for one exact tag: **`V1`**. Pushing that tag triggers the release job, which attaches `Funkin-PS2-V1.iso` to the single release named **Friday Night Funkin' PS2 Port - V1**. Do not create version tags such as v1.0, V1.1 or V2.
 
