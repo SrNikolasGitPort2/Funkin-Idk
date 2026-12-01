@@ -82,6 +82,8 @@ Every branch build publishes the ISO as the `funkin-ps2-iso` Actions artifact fo
 2. The ISO file must be contiguous on the drive (not fragmented). Copy it alone onto a freshly formatted drive, or defragment it. A fragmented ISO makes OPL hang on a black screen.
 3. Launch it from OPL's game list. When started from `cdrom0:` the ELF does not load its own USB drivers (OPL is already reading the ISO through USB) and reads assets from `cdrom0:/FNF`.
 
+Boot diagnostics: the boot screen shows five boxes at the top (video, filesystem, controller, audio, menu/assets). Green means the step finished, red means it failed, dark means it was not reached. If the game freezes, the first dark box is where it stopped.
+
 ## Convert a chart
 
 ```sh

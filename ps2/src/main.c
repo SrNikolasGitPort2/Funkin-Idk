@@ -33,6 +33,20 @@ static void play_idle_or_first(FnfCharacter *character)
     }
 }
 
+/* Boot progress boxes: 1 video, 2 filesystem, 3 pad, 4 audio, 5 menu/assets. state: 1 ok, 0 failed, -1 not reached yet. */
+static void show_boot_state(int filesystem, int pad, int audio, int menu)
+{
+    const int states[4] = {filesystem, pad, audio, menu};
+    uint8_t done = 0x01;
+    uint8_t failed = 0;
+    int i;
+    for (i = 0; i < 4; ++i) {
+        if (states[i] > 0) done |= (uint8_t)(0x02u << i);
+        else if (states[i] == 0) failed |= (uint8_t)(0x02u << i);
+    }
+    fnf_video_draw_boot_progress(done, failed);
+}
+
 static void load_default_menu_assets(GSGLOBAL *gs)
 {
     char path[128];
@@ -82,12 +96,14 @@ int main(int argc, char *argv[])
         for (;;) { }
     }
     gs = fnf_video_get_global();
-    fnf_video_draw_boot_screen(0);
+    show_boot_state(-1, -1, -1, -1);
 
     filesystem_ready = fnf_filesystem_init(argc > 0 ? argv[0] : 0);
-    fnf_video_draw_boot_screen(0);
+    show_boot_state(filesystem_ready, -1, -1, -1);
     pad_ready = fnf_pad_init();
+    show_boot_state(filesystem_ready, pad_ready, -1, -1);
     audio_ready = fnf_audio_init();
+    show_boot_state(filesystem_ready, pad_ready, audio_ready, -1);
 
     if (argc >= 3 && filesystem_ready && audio_ready) {
         if (argc >= 6 && fnf_stage_load(gs, argv[5], &game_stage)) {
@@ -107,6 +123,7 @@ int main(int argc, char *argv[])
         fnf_menu_set_booted_from_disc(fnf_filesystem_booted_from_disc());
         fnf_menu_init_from_root(&game_menu);
         menu_ready = 1;
+        show_boot_state(filesystem_ready, pad_ready, audio_ready, 1);
     }
 
     for (;;) {

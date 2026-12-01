@@ -35,7 +35,7 @@ int fnf_video_init(void)
     return 1;
 }
 
-void fnf_video_draw_boot_screen(uint8_t active_lane_mask)
+static void fnf_video_draw_boot_scene(uint8_t active_lane_mask, uint8_t done_mask, uint8_t failed_mask)
 {
     static const u64 black = GS_SETREG_RGBAQ(4, 4, 8, 0x80, 0);
     static const u64 panel = GS_SETREG_RGBAQ(24, 24, 36, 0x80, 0);
@@ -67,9 +67,46 @@ void fnf_video_draw_boot_screen(uint8_t active_lane_mask)
                           x1 + lane_width - 10.0f, 366.0f, 3, receptor_color);
     }
 
+    /* Boot progress: one box per start-up step (green = done, red = failed, dark = pending). */
+    {
+        static const u64 step_pending = GS_SETREG_RGBAQ(50, 54, 76, 0x80, 0);
+        static const u64 step_done = GS_SETREG_RGBAQ(60, 200, 90, 0x80, 0);
+        static const u64 step_failed = GS_SETREG_RGBAQ(220, 60, 60, 0x80, 0);
+        int step;
+        for (step = 0; step < 5; ++step) {
+            float x1 = left + (lane_width + gap) * (float)step;
+            u64 color = (failed_mask & (1u << step)) ? step_failed
+                      : (done_mask & (1u << step)) ? step_done : step_pending;
+            gsKit_prim_sprite(gs_global, x1, 6.0f, x1 + lane_width, 20.0f, 4, color);
+        }
+    }
+}
+
+static void fnf_video_present(void)
+{
     gsKit_sync_flip(gs_global);
     gsKit_queue_exec(gs_global);
     gsKit_queue_reset(gs_global->Per_Queue);
+}
+
+void fnf_video_draw_boot_screen(uint8_t active_lane_mask)
+{
+    if (gs_global == 0) return;
+    fnf_video_draw_boot_scene(active_lane_mask, 0, 0);
+    fnf_video_present();
+}
+
+void fnf_video_draw_boot_progress(uint8_t done_mask, uint8_t failed_mask)
+{
+    if (gs_global == 0) return;
+    /*
+     * The frame is presented one flip late, so draw twice: the progress boxes
+     * become visible immediately, even if the next start-up step freezes.
+     */
+    fnf_video_draw_boot_scene(0, done_mask, failed_mask);
+    fnf_video_present();
+    fnf_video_draw_boot_scene(0, done_mask, failed_mask);
+    fnf_video_present();
 }
 
 static const uint8_t fnf_digit_glyphs[10][5] = {
