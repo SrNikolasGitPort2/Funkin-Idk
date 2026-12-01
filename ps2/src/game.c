@@ -77,7 +77,7 @@ static void fnf_game_update_opponent_animations(
         FnfPs2Note *note = &state->notes[i];
         if (note->judged || note->animation_played || note->time_us > now_us) continue;
         note->animation_played = 1;
-        if (note->kind != FNF_PS2_NOTE_HURT) {
+        if (note->kind != FNF_PS2_NOTE_HURT && note->kind != FNF_PS2_NOTE_NO_ANIMATION) {
             fnf_game_play_sing(
                 character,
                 note->lane,
@@ -212,6 +212,8 @@ int fnf_game_start(const char *chart_path, const char *audio_path)
                 note_kind = FNF_PS2_NOTE_HURT;
             } else if (strcmp(kind_name, "Alt Animation") == 0) {
                 note_kind = FNF_PS2_NOTE_ALT_ANIMATION;
+            } else if (strcmp(kind_name, "No Animation") == 0) {
+                note_kind = FNF_PS2_NOTE_NO_ANIMATION;
             }
         }
 
@@ -254,7 +256,7 @@ void fnf_game_update(
         if (pressed_lanes & (1u << lane)) {
             uint8_t note_kind = fnf_game_candidate_kind(&game_rhythm, lane, audio_time_us);
             int judgement = fnf_rhythm_judge(&game_rhythm, lane, audio_time_us);
-            if (judgement > 0 && judgement != 5) {
+            if (judgement > 0 && judgement != 5 && note_kind != FNF_PS2_NOTE_NO_ANIMATION) {
                 fnf_game_play_sing(
                     player_character,
                     lane,
