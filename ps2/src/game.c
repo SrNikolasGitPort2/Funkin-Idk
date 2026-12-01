@@ -6,6 +6,8 @@
 #include "audio.h"
 #include "chart.h"
 
+#include <string.h>
+
 static FnfChart game_chart;
 static FnfRhythmState game_rhythm;
 static FnfRhythmState opponent_rhythm;
@@ -135,13 +137,19 @@ int fnf_game_start(const char *chart_path, const char *audio_path)
         const FnfChartNote *note = &game_chart.notes[i];
         uint16_t strumline = (uint16_t)(note->data / FNF_PS2_LANES);
         uint8_t lane = (uint8_t)(note->data % FNF_PS2_LANES);
+        uint8_t note_kind = FNF_PS2_NOTE_NORMAL;
+
+        if (note->kind_id > 0 && note->kind_id <= game_chart.kind_count &&
+            strcmp(game_chart.kinds[note->kind_id - 1], "Hurt Note") == 0) {
+            note_kind = FNF_PS2_NOTE_HURT;
+        }
 
         if (strumline == 0) {
-            if (!fnf_rhythm_add_note_ex(&game_rhythm, note->time_us, lane, note->sustain_us)) {
+            if (!fnf_rhythm_add_note_kind(&game_rhythm, note->time_us, lane, note->sustain_us, note_kind)) {
                 return 0;
             }
         } else if (strumline == 1) {
-            if (!fnf_rhythm_add_note_ex(&opponent_rhythm, note->time_us, lane, note->sustain_us)) {
+            if (!fnf_rhythm_add_note_kind(&opponent_rhythm, note->time_us, lane, note->sustain_us, note_kind)) {
                 return 0;
             }
         }
