@@ -128,11 +128,11 @@ class CharacterConverterTests(unittest.TestCase):
                 ],
             }), encoding="utf-8")
             (sprite_dir / "spirit.txt").write_text(
-                "idle spirit_0 = 0 0 4 4\\n"
-                "left_0 = 4 0 4 4\\n"
-                "spirit down_0 = 8 0 4 4\\n"
-                "up_0 = 12 0 4 4\\n"
-                "right_0 = 16 0 4 4\\n",
+                "idle spirit_0 = 0 0 4 4\n"
+                "left_0 = 4 0 4 4\n"
+                "spirit down_0 = 8 0 4 4\n"
+                "up_0 = 12 0 4 4\n"
+                "right_0 = 16 0 4 4\n",
                 encoding="utf-8",
             )
             Image.new("RGBA", (20, 4), (255, 0, 0, 255)).save(
