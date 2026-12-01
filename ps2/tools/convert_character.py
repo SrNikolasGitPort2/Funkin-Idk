@@ -30,6 +30,7 @@ def write_binary_character(output_dir: Path, manifest: dict) -> Path:
     offsets = manifest.get("offsets", [0, 0])
     camera = manifest.get("cameraOffsets", [0, 0])
     flags = 1 if manifest.get("flipX", False) else 0
+    render_scale = int(manifest.get("renderScalePercent", 100))
 
     if len(name) >= 64:
         raise ValueError(f"character name exceeds 63 UTF-8 bytes: {len(name)}")
@@ -49,7 +50,7 @@ def write_binary_character(output_dir: Path, manifest: dict) -> Path:
         int(camera[0]),
         int(camera[1]),
         len(name),
-        0,
+        render_scale,
     ))
     payload.extend(name)
 
@@ -236,8 +237,7 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
     output_dir = output_root / "characters" / character_id
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    asset_records = {}
-    all_atlases = []
+    # Downsample source frames to fit the PS2 4 MiB GS VRAM budget. The runtime\n    # compensates with renderScalePercent so the character keeps its intended\n    # on-screen size while using substantially less texture memory.\n    render_scale_percent = 200\n    source_scale = 1.0 / (render_scale_percent / 100.0)\n\n    asset_records = {}\n    all_atlases = []
     for asset_path in asset_paths:
         asset_dir = resolve_asset_path(input_root, asset_path)
         frames, labels = load_atlas(asset_dir)
@@ -266,8 +266,7 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
                 for frame_name, frame in frames.items()
                 if frame_name in required_frame_names
             }
-        atlases, locations = pack_frames(frames)
-        atlas_base = len(all_atlases)
+        if source_scale != 1.0:\n            frames = {\n                frame_name: frame.resize(\n                    (max(1, int(round(frame.width * source_scale))),\n                     max(1, int(round(frame.height * source_scale)))),\n                    Image.Resampling.LANCZOS,\n                )\n                for frame_name, frame in frames.items()\n            }\n        atlases, locations = pack_frames(frames)\n        atlas_base = len(all_atlases)
         all_atlases.extend(atlases)
         asset_records[asset_path] = {
             "atlasBase": atlas_base,
@@ -314,8 +313,7 @@ def convert_character(input_root: Path, output_root: Path, character_id: str,
         })
 
     manifest = {
-        "version": 1,
-        "id": character_id,
+        "version": 1,\n        "renderScalePercent": render_scale_percent,\n        "id": character_id,
         "name": character.get("name", character_id),
         "flipX": bool(character.get("flipX", False)),
         "offsets": character.get("offsets", [0, 0]),
