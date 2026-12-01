@@ -64,20 +64,45 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python3 -m pip install Pillow
-      - name: Convert original base-game songs
+      - name: Convert every base song plus Erect and Pico Mix charts
         run: |
-          for song in tutorial bopeebo fresh dadbattle; do
-            python3 ps2/tools/convert_song.py "$song" --assets assets --output ps2/build/content
+          set -e
+          converted=0
+          for song_dir in assets/preload/data/songs/*; do
+            [ -d "$song_dir" ] || continue
+            song="${song_dir##*/}"
+            if [ -f "$song_dir/${song}-metadata.json" ] && [ -f "$song_dir/${song}-chart.json" ]; then
+              python3 ps2/tools/convert_song.py "$song" --assets assets --output ps2/build/content
+              converted=$((converted + 1))
+            fi
+            for variant in erect pico; do
+              if [ -f "$song_dir/${song}-metadata-${variant}.json" ] && [ -f "$song_dir/${song}-chart-${variant}.json" ]; then
+                if python3 ps2/tools/convert_song.py "$song" --variant "$variant" --assets assets --output ps2/build/content; then
+                  converted=$((converted + 1))
+                else
+                  echo "::warning::Could not convert ${song} (${variant}); see converter output"
+                fi
+              fi
+            done
           done
-      - name: Convert base characters and main stage
+          echo "Converted song packages: $converted"
+          test "$converted" -gt 0
+      - name: Convert all upstream character sprite packages and main stage
         run: |
-          # Characters and stage are optional at runtime (the game falls back to simple shapes).
-          # A conversion failure (e.g. a character needing more atlases than the GS VRAM allows)
-          # must not block the bootable ISO, so it is reported as a warning instead of failing.
-          for character in bf dad gf; do
-            python3 ps2/tools/convert_character.py "$character" --input assets --output ps2/build/content \
-              || echo "::warning::character '$character' was not converted; the ISO ships without it"
+          converted=0
+          failed=0
+          for character_file in assets/preload/data/characters/*.json; do
+            [ -f "$character_file" ] || continue
+            character="$(basename "$character_file" .json)"
+            if python3 ps2/tools/convert_character.py "$character" --input assets --output ps2/build/content; then
+              converted=$((converted + 1))
+            else
+              failed=$((failed + 1))
+              echo "::warning::character '$character' could not be packed for PS2 VRAM/manifest limits"
+            fi
           done
+          echo "Character packages converted: $converted; skipped: $failed"
+          test "$converted" -gt 0
           python3 ps2/tools/convert_stage.py mainStage --input assets --output ps2/build/content \
             || echo "::warning::stage 'mainStage' was not converted; the ISO ships without it"
       - name: Build Freeplay and Story Mode catalogs
@@ -87,8 +112,8 @@ jobs:
           cat > ps2/build/content/README.TXT <<'EOF'
           FRIDAY NIGHT FUNKIN - PS2 NATIVE PORT
           Converted base-game content package.
-          Included songs: Tutorial, Bopeebo, Fresh, Dadbattle.
-          Included characters: Boyfriend, Daddy Dearest, Girlfriend.
+          Songs: all upstream base charts plus available Erect and Pico Mix variants.
+          Characters: all upstream character definitions that fit the PS2 texture/manifest limits.
           Included stage: Main Stage.
           EOF
           python3 -c "import shutil; shutil.make_archive('ps2/build/FNF-game-assets', 'zip', root_dir='ps2/build/content')"
