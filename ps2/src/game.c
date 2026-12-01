@@ -6,6 +6,7 @@
 #include "audio.h"
 #include "chart.h"
 
+#include <stdio.h>
 #include <string.h>
 
 static FnfChart game_chart;
@@ -20,6 +21,72 @@ static float zoom_target;
 static uint64_t zoom_start_us;
 static uint64_t zoom_end_us;
 static int game_ready;
+
+static const char *fnf_game_lane_names[FNF_PS2_LANES] = {
+    "LEFT", "DOWN", "UP", "RIGHT"
+};
+
+static void fnf_game_play_sing(FnfCharacter *character, uint8_t lane, uint8_t alternate, uint64_t now_us)
+{
+    char animation[32];
+    if (character == 0 || lane >= FNF_PS2_LANES) return;
+
+    if (alternate) {
+        snprintf(animation, sizeof(animation), "sing%s-alt", fnf_game_lane_names[lane]);
+        if (fnf_character_play(character, animation, now_us)) return;
+    }
+
+    snprintf(animation, sizeof(animation), "sing%s", fnf_game_lane_names[lane]);
+    (void)fnf_character_play(character, animation, now_us);
+}
+
+static uint8_t fnf_game_candidate_kind(
+    const FnfRhythmState *state,
+    uint8_t lane,
+    uint64_t now_us
+)
+{
+    uint16_t i;
+    int best_index = -1;
+    uint64_t best_delta = FNF_PS2_BAD_WINDOW_US + 1;
+
+    if (state == 0 || lane >= FNF_PS2_LANES) return FNF_PS2_NOTE_NORMAL;
+    for (i = 0; i < state->note_count; ++i) {
+        const FnfPs2Note *note = &state->notes[i];
+        uint64_t delta;
+        if (note->judged || note->holding || note->lane != lane) continue;
+        delta = now_us >= note->time_us ? now_us - note->time_us : note->time_us - now_us;
+        if (delta <= FNF_PS2_BAD_WINDOW_US && delta < best_delta) {
+            best_delta = delta;
+            best_index = (int)i;
+        }
+    }
+    return best_index >= 0 ? state->notes[best_index].kind : FNF_PS2_NOTE_NORMAL;
+}
+
+static void fnf_game_update_opponent_animations(
+    FnfRhythmState *state,
+    FnfCharacter *character,
+    uint64_t now_us
+)
+{
+    uint16_t i;
+    if (state == 0 || character == 0) return;
+
+    for (i = 0; i < state->note_count; ++i) {
+        FnfPs2Note *note = &state->notes[i];
+        if (note->judged || note->animation_played || note->time_us > now_us) continue;
+        note->animation_played = 1;
+        if (note->kind != FNF_PS2_NOTE_HURT) {
+            fnf_game_play_sing(
+                character,
+                note->lane,
+                note->kind == FNF_PS2_NOTE_ALT_ANIMATION,
+                now_us
+            );
+        }
+    }
+}
 
 static float fnf_game_bpm_at(uint64_t time_us)
 {
@@ -139,9 +206,13 @@ int fnf_game_start(const char *chart_path, const char *audio_path)
         uint8_t lane = (uint8_t)(note->data % FNF_PS2_LANES);
         uint8_t note_kind = FNF_PS2_NOTE_NORMAL;
 
-        if (note->kind_id > 0 && note->kind_id <= game_chart.kind_count &&
-            strcmp(game_chart.kinds[note->kind_id - 1], "Hurt Note") == 0) {
-            note_kind = FNF_PS2_NOTE_HURT;
+        if (note->kind_id > 0 && note->kind_id <= game_chart.kind_count) {
+            const char *kind_name = game_chart.kinds[note->kind_id - 1];
+            if (strcmp(kind_name, "Hurt Note") == 0) {
+                note_kind = FNF_PS2_NOTE_HURT;
+            } else if (strcmp(kind_name, "Alt Animation") == 0) {
+                note_kind = FNF_PS2_NOTE_ALT_ANIMATION;
+            }
         }
 
         if (strumline == 0) {
@@ -176,11 +247,23 @@ void fnf_game_update(
 
     fnf_game_process_events(audio_time_us, player_character, opponent_character);
     fnf_rhythm_update(&game_rhythm, audio_time_us, held_lanes);
+    fnf_game_update_opponent_animations(&opponent_rhythm, opponent_character, audio_time_us);
     fnf_rhythm_autoplay(&opponent_rhythm, audio_time_us);
 
     for (lane = 0; lane < FNF_PS2_LANES; ++lane) {
         if (pressed_lanes & (1u << lane)) {
-            (void)fnf_rhythm_judge(&game_rhythm, lane, audio_time_us);
+            uint8_t note_kind = fnf_game_candidate_kind(&game_rhythm, lane, audio_time_us);
+            int judgement = fnf_rhythm_judge(&game_rhythm, lane, audio_time_us);
+            if (judgement > 0 && judgement != 5) {
+                fnf_game_play_sing(
+                    player_character,
+                    lane,
+                    note_kind == FNF_PS2_NOTE_ALT_ANIMATION,
+                    audio_time_us
+                );
+            } else if (judgement == 5 && player_character != 0) {
+                (void)fnf_character_play(player_character, "hurt", audio_time_us);
+            }
         }
     }
 }
