@@ -24,7 +24,7 @@ class CharacterConverterTests(unittest.TestCase):
             character_dir.mkdir(parents=True)
             sprite_dir.mkdir(parents=True)
 
-            (character_dir / "test.json").write_text(json.dumps({
+            (character_dir / "test.json").write_text("\\ufeff" + json.dumps({
                 "name": "Test",
                 "assetPath": "shared:characters/test",
                 "animations": [{"name": "idle", "prefix": "Idle"}],
