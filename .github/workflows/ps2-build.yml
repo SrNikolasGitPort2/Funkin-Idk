@@ -66,27 +66,54 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python3 -m pip install Pillow
-      - name: Convert original base-game songs
+      - name: Convert every upstream base-game song
         run: |
-          for song in tutorial bopeebo fresh dadbattle; do
-            python3 ps2/tools/convert_song.py "$song" --assets assets --output ps2/build/content
-          done
-      - name: Convert base characters and main stage
+          set -euo pipefail
+          song_count=0
+          while IFS= read -r song_dir; do
+            song="$(basename "$song_dir")"
+            metadata="$song_dir/$song-metadata.json"
+            chart="$song_dir/$song-chart.json"
+            if [ -f "$metadata" ] && [ -f "$chart" ]; then
+              echo "::group::Converting song: $song"
+              python3 ps2/tools/convert_song.py "$song" --assets assets --output ps2/build/content
+              echo "::endgroup::"
+              song_count=$((song_count + 1))
+            fi
+          done < <(find assets/preload/data/songs -mindepth 1 -maxdepth 1 -type d | sort)
+          test "$song_count" -gt 0
+          echo "Converted $song_count songs."
+      - name: Convert every base character and stage
         run: |
-          for character in bf dad gf; do
+          set -euo pipefail
+          character_count=0
+          while IFS= read -r character_file; do
+            character="$(basename "$character_file" .json)"
+            echo "::group::Converting character: $character"
             python3 ps2/tools/convert_character.py "$character" --input assets --output ps2/build/content
-          done
-          python3 ps2/tools/convert_stage.py mainStage --input assets --output ps2/build/content
+            echo "::endgroup::"
+            character_count=$((character_count + 1))
+          done < <(find assets/preload/data/characters -maxdepth 1 -type f -name '*.json' ! -name 'README.json' | sort)
+          stage_count=0
+          while IFS= read -r stage_file; do
+            stage="$(basename "$stage_file" .json)"
+            echo "::group::Converting stage: $stage"
+            python3 ps2/tools/convert_stage.py "$stage" --input assets --output ps2/build/content
+            echo "::endgroup::"
+            stage_count=$((stage_count + 1))
+          done < <(find assets/preload/data/stages -maxdepth 1 -type f -name '*.json' | sort)
+          echo "Converted $character_count character definitions and $stage_count stages."
       - name: Build Freeplay and Story Mode catalogs
         run: |
           python3 ps2/tools/build_song_catalog.py --songs ps2/build/content/songs
           python3 ps2/tools/convert_weeks.py --assets assets --output ps2/build/content
           cat > ps2/build/content/README.TXT <<'EOF'
           FRIDAY NIGHT FUNKIN - PS2 NATIVE PORT
-          Converted base-game content package.
-          Included songs: Tutorial, Bopeebo, Fresh, Dadbattle.
-          Included characters: Boyfriend, Daddy Dearest, Girlfriend.
-          Included stage: Main Stage.
+          Converted upstream base-game content package.
+          Song, character and stage catalogs are generated from the pinned
+          Funkin.assets revision. Some advanced effects and animations may
+          still be unsupported by the current PS2 runtime.
+          This is a development build, not the final V1 release.
           EOF
           python3 -c "import shutil; shutil.make_archive('ps2/build/FNF-game-assets', 'zip', root_dir='ps2/build/content')"
       - name: Upload converted game assets
@@ -107,7 +134,7 @@ jobs:
         with:
           name: funkin-ps2-elf
           path: package
-      - name: Download converted base-game assets
+      - name: Download converted full-content assets
         uses: actions/download-artifact@v4
         with:
           name: funkin-ps2-game-assets
@@ -128,7 +155,7 @@ jobs:
           TEST BUILD - V1
           
           Boot file: SYSTEM.CNF -> FUNKIN.ELF
-          Converted content: Tutorial, Bopeebo, Fresh, Dadbattle
+          Converted content: upstream song, character and stage definitions
           
           This ISO contains a limited converted base-game content selection.
           It is an early port build; PCSX2 and physical PS2 boot tests are still required.
