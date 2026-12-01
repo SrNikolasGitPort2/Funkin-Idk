@@ -135,89 +135,133 @@ def load_atlas(asset_dir: Path):
                 frame = frame.rotate(90, expand=True)
             frames[name] = frame
     else:
-        # Legacy base-game characters use Sparrow XML sprite sheets.
-        if asset_dir.is_dir():
-            xml_candidates = sorted(asset_dir.glob("*.xml"))
+        # Legacy base-game characters may use Sparrow XML or Flixel TXT
+        # frame maps. Spirit (Week 6) uses the latter format.
+        txt_path = asset_dir.with_suffix(".txt") if not asset_dir.is_dir() else None
+        if txt_path is not None and txt_path.is_file():
+            image_path = txt_path.with_suffix(".png")
+            if not image_path.is_file():
+                expected = image_path.name.casefold()
+                candidates = sorted(
+                    path for path in txt_path.parent.iterdir()
+                    if path.is_file() and path.suffix.casefold() == ".png"
+                )
+                image_path = next(
+                    (path for path in candidates if path.name.casefold() == expected),
+                    next((path for path in candidates
+                          if path.stem.casefold() == txt_path.stem.casefold()), None),
+                )
+                if image_path is None and len(candidates) == 1:
+                    image_path = candidates[0]
+                if image_path is None:
+                    raise FileNotFoundError(
+                        f"missing Flixel atlas image for {txt_path}; "
+                        f"PNG candidates: {', '.join(str(p) for p in candidates[:8]) or 'none'}"
+                    )
+            with Image.open(image_path) as source:
+                atlas_image = source.convert("RGBA")
+            for line_number, line in enumerate(txt_path.read_text(encoding="utf-8-sig").splitlines(), 1):
+                line = line.strip()
+                if not line or "=" not in line:
+                    continue
+                name, _, rectangle = line.partition("=")
+                values = rectangle.split()
+                if len(values) != 4:
+                    raise ValueError(
+                        f"invalid Flixel atlas entry at {txt_path}:{line_number}: {line!r}"
+                    )
+                x, y, width, height = (int(value) for value in values)
+                if min(x, y) < 0 or min(width, height) <= 0:
+                    raise ValueError(
+                        f"invalid Flixel atlas bounds at {txt_path}:{line_number}: {line!r}"
+                    )
+                if x + width > atlas_image.width or y + height > atlas_image.height:
+                    raise ValueError(
+                        f"Flixel atlas frame {name.strip()} exceeds image bounds "
+                        f"at {txt_path}:{line_number}"
+                    )
+                frames[name.strip()] = atlas_image.crop((x, y, x + width, y + height))
         else:
-            sibling_xml = asset_dir.with_suffix(".xml")
-            xml_candidates = [sibling_xml] if sibling_xml.is_file() else []
-        if not xml_candidates:
-            raise FileNotFoundError(
-                f"missing spritemap1.json/png and Sparrow XML atlas in {asset_dir}"
-            )
-        xml_path = xml_candidates[0]
-        atlas_xml = ET.parse(xml_path).getroot()
-        image_name = str(
-            atlas_xml.attrib.get("imagePath", xml_path.with_suffix(".png").name)
-        )
-        image_path = xml_path.parent / image_name
-        if not image_path.is_file():
-            # Some legacy exports contain stale imagePath values or differ
-            # only by filename casing. Resolve the atlas from nearby PNGs
-            # without silently selecting an unrelated image when ambiguous.
-            expected_name = Path(image_name).name.casefold()
-            local_pngs = sorted(
-                path for path in xml_path.parent.iterdir()
-                if path.is_file() and path.suffix.casefold() == ".png"
-            )
-            case_match = next(
-                (path for path in local_pngs if path.name.casefold() == expected_name),
-                None,
-            )
-            stem_match = next(
-                (path for path in local_pngs
-                 if path.stem.casefold() == xml_path.stem.casefold()),
-                None,
-            )
-            if case_match is not None:
-                image_path = case_match
-            elif stem_match is not None:
-                image_path = stem_match
-            elif len(local_pngs) == 1:
-                image_path = local_pngs[0]
+            # Sparrow XML is used by older base-game characters.
+            if asset_dir.is_dir():
+                xml_candidates = sorted(asset_dir.glob("*.xml"))
             else:
-                nearby = []
-                for folder in (asset_dir, asset_dir.parent):
-                    if folder.is_dir():
-                        nearby.extend(
-                            path for path in folder.iterdir()
-                            if path.is_file() and path.suffix.casefold() == ".png"
-                        )
-                nearby = sorted(set(nearby))
-                named_match = next(
-                    (path for path in nearby
-                     if path.stem.casefold() == asset_dir.name.casefold()),
+                sibling_xml = asset_dir.with_suffix(".xml")
+                xml_candidates = [sibling_xml] if sibling_xml.is_file() else []
+            if not xml_candidates:
+                raise FileNotFoundError(
+                    f"missing spritemap1.json/png, Flixel TXT, and Sparrow XML atlas in {asset_dir}"
+                )
+            xml_path = xml_candidates[0]
+            atlas_xml = ET.parse(xml_path).getroot()
+            image_name = str(
+                atlas_xml.attrib.get("imagePath", xml_path.with_suffix(".png").name)
+            )
+            image_path = xml_path.parent / image_name
+            if not image_path.is_file():
+                expected_name = Path(image_name).name.casefold()
+                local_pngs = sorted(
+                    path for path in xml_path.parent.iterdir()
+                    if path.is_file() and path.suffix.casefold() == ".png"
+                )
+                case_match = next(
+                    (path for path in local_pngs if path.name.casefold() == expected_name),
                     None,
                 )
-                if named_match is not None:
-                    image_path = named_match
-                elif len(nearby) == 1:
-                    image_path = nearby[0]
+                stem_match = next(
+                    (path for path in local_pngs
+                     if path.stem.casefold() == xml_path.stem.casefold()),
+                    None,
+                )
+                if case_match is not None:
+                    image_path = case_match
+                elif stem_match is not None:
+                    image_path = stem_match
+                elif len(local_pngs) == 1:
+                    image_path = local_pngs[0]
                 else:
-                    candidates = ", ".join(str(path) for path in nearby[:8]) or "none"
-                    raise FileNotFoundError(
-                        f"Sparrow XML {xml_path} references missing image "
-                        f"{image_name!r}; nearby PNG candidates: {candidates}"
+                    nearby = []
+                    for folder in (asset_dir, asset_dir.parent):
+                        if folder.is_dir():
+                            nearby.extend(
+                                path for path in folder.iterdir()
+                                if path.is_file() and path.suffix.casefold() == ".png"
+                            )
+                    nearby = sorted(set(nearby))
+                    named_match = next(
+                        (path for path in nearby
+                         if path.stem.casefold() == asset_dir.name.casefold()),
+                        None,
                     )
-        with Image.open(image_path) as source:
-            atlas_image = source.convert("RGBA")
-        for sprite in atlas_xml.findall("SubTexture"):
-            name = str(sprite.attrib.get("name", ""))
-            if not name:
-                continue
-            x, y = int(sprite.attrib["x"]), int(sprite.attrib["y"])
-            width, height = int(sprite.attrib["width"]), int(sprite.attrib["height"])
-            cropped = atlas_image.crop((x, y, x + width, y + height))
-            frame_width = int(sprite.attrib.get("frameWidth", width))
-            frame_height = int(sprite.attrib.get("frameHeight", height))
-            frame_x = int(sprite.attrib.get("frameX", 0))
-            frame_y = int(sprite.attrib.get("frameY", 0))
-            if frame_width != width or frame_height != height or frame_x or frame_y:
-                frame = Image.new("RGBA", (frame_width, frame_height), (0, 0, 0, 0))
-                frame.paste(cropped, (-frame_x, -frame_y))
-            else:
-                frame = cropped
-            frames[name] = frame
+                    if named_match is not None:
+                        image_path = named_match
+                    elif len(nearby) == 1:
+                        image_path = nearby[0]
+                    else:
+                        candidates = ", ".join(str(path) for path in nearby[:8]) or "none"
+                        raise FileNotFoundError(
+                            f"Sparrow XML {xml_path} references missing image "
+                            f"{image_name!r}; nearby PNG candidates: {candidates}"
+                        )
+            with Image.open(image_path) as source:
+                atlas_image = source.convert("RGBA")
+            for sprite in atlas_xml.findall("SubTexture"):
+                name = str(sprite.attrib.get("name", ""))
+                if not name:
+                    continue
+                x, y = int(sprite.attrib["x"]), int(sprite.attrib["y"])
+                width, height = int(sprite.attrib["width"]), int(sprite.attrib["height"])
+                cropped = atlas_image.crop((x, y, x + width, y + height))
+                frame_width = int(sprite.attrib.get("frameWidth", width))
+                frame_height = int(sprite.attrib.get("frameHeight", height))
+                frame_x = int(sprite.attrib.get("frameX", 0))
+                frame_y = int(sprite.attrib.get("frameY", 0))
+                if frame_width != width or frame_height != height or frame_x or frame_y:
+                    frame = Image.new("RGBA", (frame_width, frame_height), (0, 0, 0, 0))
+                    frame.paste(cropped, (-frame_x, -frame_y))
+                else:
+                    frame = cropped
+                frames[name] = frame
 
     if animation_path.is_file():
         animation_json = json.loads(animation_path.read_text(encoding="utf-8-sig"))
