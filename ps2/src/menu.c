@@ -413,13 +413,23 @@ int fnf_menu_song_finished(FnfMenuState *menu, FnfMenuLaunch *launch)
     return 0;
 }
 
+static int menu_booted_from_disc;
+
+void fnf_menu_set_booted_from_disc(int booted_from_disc)
+{
+    menu_booted_from_disc = booted_from_disc != 0;
+}
+
 void fnf_menu_init_from_root(FnfMenuState *menu)
 {
-    static const char *roots[] = {"mass:/FNF", "cdrom0:/FNF", "host:FNF"};
+    static const char *const usb_first[] = {"mass0:/FNF", "mass:/FNF", "cdrom0:/FNF", "host:FNF"};
+    static const char *const disc_first[] = {"cdrom0:/FNF", "host:FNF", "mass0:/FNF", "mass:/FNF"};
+    /* Booted from a disc image (OPL): the assets live on the ISO, and probing mass: first would touch USB. */
+    const char *const *roots = menu_booted_from_disc ? disc_first : usb_first;
     size_t i;
 
     if (menu == 0) return;
-    for (i = 0; i < sizeof(roots) / sizeof(roots[0]); ++i) {
+    for (i = 0; i < 4; ++i) {
         char song_catalog[96];
         char week_catalog[96];
 

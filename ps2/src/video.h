@@ -8,7 +8,8 @@
 #include "menu.h"
 
 int fnf_video_init(void);
-void fnf_video_draw_boot_screen(uint8_t active_lane_mask);
+/* Full-screen asset loader with a real step-based percentage and current status. */
+void fnf_video_draw_loading(uint8_t percent, const char *status);
 void fnf_video_draw_menu(const FnfMenuState *menu);
 void fnf_video_draw_pause(void);
 GSGLOBAL *fnf_video_get_global(void);

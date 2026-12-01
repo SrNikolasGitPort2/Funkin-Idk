@@ -41,6 +41,19 @@ class ConverterTests(unittest.TestCase):
         first_note = converter.NOTE.unpack_from(data, note_offset)
         self.assertEqual(first_note[:3], (500000, 0, 250000))
 
+    def test_accepts_charts_with_more_than_256_events(self):
+        events = [
+            {"t": index * 10, "e": "FocusCamera", "v": {"char": index % 3}}
+            for index in range(468)
+        ]
+        data = converter.convert(
+            {"timeFormat": "ms", "timeChanges": [{"t": 0, "bpm": 120}]},
+            {"notes": {"normal": [{"t": 100, "d": 0}]}, "events": events},
+            "normal",
+        )
+        header = converter.HEADER.unpack_from(data)
+        self.assertEqual(header[6], 468)
+
     def test_rejects_non_millisecond_timing(self):
         with self.assertRaises(ValueError):
             converter.convert(

@@ -38,3 +38,24 @@ _binary_build_usbhdfsd_irx_start:
 .incbin "build/usbhdfsd.irx"
 .global _binary_build_usbhdfsd_irx_end
 _binary_build_usbhdfsd_irx_end:
+
+.balign 64
+.global _binary_build_bdm_irx_start
+_binary_build_bdm_irx_start:
+.incbin "build/bdm.irx"
+.global _binary_build_bdm_irx_end
+_binary_build_bdm_irx_end:
+
+.balign 64
+.global _binary_build_usbmass_bd_irx_start
+_binary_build_usbmass_bd_irx_start:
+.incbin "build/usbmass_bd.irx"
+.global _binary_build_usbmass_bd_irx_end
+_binary_build_usbmass_bd_irx_end:
+
+.balign 64
+.global _binary_build_bdmfs_fatfs_irx_start
+_binary_build_bdmfs_fatfs_irx_start:
+.incbin "build/bdmfs_fatfs.irx"
+.global _binary_build_bdmfs_fatfs_irx_end
+_binary_build_bdmfs_fatfs_irx_end:

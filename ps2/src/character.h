@@ -36,6 +36,8 @@ typedef struct {
     int16_t offset_y;
     int16_t camera_x;
     int16_t camera_y;
+    /* Atlases are stored downscaled to fit GS VRAM; frames are drawn this many times larger. */
+    float texture_draw_multiplier;
     uint16_t atlas_count;
     uint16_t animation_count;
     uint16_t current_animation;

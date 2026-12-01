@@ -64,6 +64,20 @@ class CharacterConverterTests(unittest.TestCase):
             self.assertEqual(header[3], 1)
             self.assertEqual(header[4] & 1, 0)
 
+    def test_scales_large_frames_to_fit_the_vram_budget(self):
+        frames = {str(i): Image.new("RGBA", (400, 400), (255, 0, 0, 255)) for i in range(6)}
+        scale, packed = converter.pack_for_budget([frames], 640)
+        atlases, locations = packed[0]
+        self.assertLess(scale, 1.0)
+        self.assertLessEqual(converter.atlas_vram_bytes(atlases), 640 * 1024)
+        self.assertEqual(len(locations), 6)
+        self.assertEqual(locations["0"]["width"], round(400 * scale))
+
+    def test_small_frames_keep_full_size(self):
+        frames = {"0": Image.new("RGBA", (16, 16), (0, 255, 0, 255))}
+        scale, _ = converter.pack_for_budget([frames], 640)
+        self.assertEqual(scale, 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,6 +5,7 @@
  *   argv[4]=opponent character package, argv[5]=stage package, argv[6]=GF package.
  * Menu mode reads catalogs and song packages from mass:/FNF.
  */
+#include <loadfile.h>
 #include <sifrpc.h>
 #include <stdio.h>
 
@@ -32,26 +33,38 @@ static void play_idle_or_first(FnfCharacter *character)
     }
 }
 
+static void show_loading(int percent, const char *status)
+{
+    fnf_video_draw_loading(percent, status);
+}
+
 static void load_default_menu_assets(GSGLOBAL *gs)
 {
     char path[128];
     if (gs == 0) return;
 
-    /* Optional converted assets; gameplay remains usable if a package is absent. */
+    /* Load the core menu cast before entering the title/menu flow. */
+    show_loading(58, "LOADING STAGE");
     if (!game_stage.loaded &&
         snprintf(path, sizeof(path), "%s/stages/mainStage", game_menu.asset_root) < (int)sizeof(path)) {
         (void)fnf_stage_load(gs, path, &game_stage);
     }
+
+    show_loading(70, "LOADING BOYFRIEND");
     if (!player_character.loaded &&
         snprintf(path, sizeof(path), "%s/characters/bf", game_menu.asset_root) < (int)sizeof(path) &&
         fnf_character_load(gs, path, &player_character)) {
         play_idle_or_first(&player_character);
     }
+
+    show_loading(82, "LOADING OPPONENT");
     if (!opponent_character.loaded &&
         snprintf(path, sizeof(path), "%s/characters/dad", game_menu.asset_root) < (int)sizeof(path) &&
         fnf_character_load(gs, path, &opponent_character)) {
         play_idle_or_first(&opponent_character);
     }
+
+    show_loading(94, "LOADING GIRLFRIEND");
     if (!girlfriend_character.loaded &&
         snprintf(path, sizeof(path), "%s/characters/gf", game_menu.asset_root) < (int)sizeof(path) &&
         fnf_character_load(gs, path, &girlfriend_character)) {
@@ -71,14 +84,24 @@ int main(int argc, char *argv[])
     GSGLOBAL *gs;
 
     sceSifInitRpc(0);
+    SifLoadFileInit();
 
-    filesystem_ready = fnf_filesystem_init();
-    pad_ready = fnf_pad_init();
-    audio_ready = fnf_audio_init();
+    /*
+     * Video first: if any IOP module below stalls under OPL, the screen shows
+     * the boot panel instead of staying completely black.
+     */
     if (!fnf_video_init()) {
         for (;;) { }
     }
     gs = fnf_video_get_global();
+    show_loading(5, "STARTING VIDEO");
+
+    filesystem_ready = fnf_filesystem_init(argc > 0 ? argv[0] : 0);
+    show_loading(20, filesystem_ready ? "CHECKING FILE SYSTEM" : "FILE SYSTEM ERROR");
+    pad_ready = fnf_pad_init();
+    show_loading(28, pad_ready ? "CONTROLLER READY" : "CONTROLLER UNAVAILABLE");
+    audio_ready = fnf_audio_init();
+    show_loading(36, audio_ready ? "AUDIO READY" : "AUDIO UNAVAILABLE");
 
     if (argc >= 3 && filesystem_ready && audio_ready) {
         if (argc >= 6 && fnf_stage_load(gs, argv[5], &game_stage)) {
@@ -95,7 +118,11 @@ int main(int argc, char *argv[])
         }
         game_ready = fnf_game_start(argv[1], argv[2]);
     } else {
+        show_loading(46, "READING SONG CATALOG");
+        fnf_menu_set_booted_from_disc(fnf_filesystem_booted_from_disc());
         fnf_menu_init_from_root(&game_menu);
+        load_default_menu_assets(gs);
+        show_loading(100, "ASSETS READY");
         menu_ready = 1;
     }
 
@@ -185,7 +212,7 @@ int main(int argc, char *argv[])
             }
             fnf_video_draw_menu(&game_menu);
         } else {
-            fnf_video_draw_boot_screen(lane_mask);
+            fnf_video_draw_loading(100, "GAME NOT READY");
         }
     }
 

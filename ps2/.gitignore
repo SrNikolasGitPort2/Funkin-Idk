@@ -2,3 +2,5 @@
 *.o
 *.elf
 *.irx
+__pycache__/
+*.py[cod]

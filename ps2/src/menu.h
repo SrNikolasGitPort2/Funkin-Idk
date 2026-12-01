@@ -63,6 +63,8 @@ typedef struct {
 } FnfMenuLaunch;
 
 void fnf_menu_init(FnfMenuState *menu, const char *song_catalog, const char *week_catalog);
+/* Prefer cdrom0:/FNF over mass: when the ELF was started from a disc image (OPL). Call before fnf_menu_init_from_root. */
+void fnf_menu_set_booted_from_disc(int booted_from_disc);
 void fnf_menu_init_from_root(FnfMenuState *menu);
 void fnf_menu_set_results(FnfMenuState *menu, uint32_t score, uint32_t misses, uint32_t combo, uint32_t hits, uint16_t health);
 int fnf_menu_update(FnfMenuState *menu, uint16_t pressed_buttons, FnfMenuLaunch *launch);
